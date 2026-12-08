@@ -11,7 +11,7 @@
     {% for e in episodes %}
       <li class="saved-card">
         <p class="episode-name"><a href="{{ url_for('diary_timeline', name=e.name) }}">{{ e.name }}</a></p>
-        <p class="hint">{{ e.entries }} saved check{{ "" if e.entries == 1 else "s" }}, from {{ e.first[:10] }} to {{ e.last[:10] }}</p>
+        <p class="hint">{{ e.entries }} saved check{{ "" if e.entries == 1 else "s" }}, {% if e.first[:10] == e.last[:10] %}on {{ e.first|readable_day }}{% else %}from {{ e.first|readable_day }} to {{ e.last|readable_day }}{% endif %}</p>
         <a class="card-link" href="{{ url_for('diary_timeline', name=e.name) }}">View timeline<span class="visually-hidden"> for {{ e.name }}</span></a>
       </li>
     {% endfor %}

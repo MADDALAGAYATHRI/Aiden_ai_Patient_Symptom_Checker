@@ -50,6 +50,15 @@ def readable_time(stamp: str) -> str:
     return f"{moment.day} {moment:%b %Y, %H:%M} UTC"
 
 
+def readable_day(stamp: str, short: bool = False) -> str:
+    """'2026-12-08' (or a full ISO time) -> '8 Dec 2026', or '8 Dec' when short. Unparseable input is unchanged."""
+    try:
+        day = datetime.fromisoformat(str(stamp)[:10])
+    except ValueError:
+        return stamp
+    return f"{day.day} {day:%b}" if short else f"{day.day} {day:%b %Y}"
+
+
 def create_app(test_config: dict | None = None) -> Flask:
     app = Flask(__name__)
     app.config.update(
@@ -89,6 +98,7 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     app.jinja_env.globals["csrf_token"] = csrf_token
     app.jinja_env.filters["readable_time"] = readable_time
+    app.jinja_env.filters["readable_day"] = readable_day
 
     @app.before_request
     def verify_csrf() -> None:

@@ -98,3 +98,18 @@ def test_saved_times_are_shown_in_a_readable_format(stamp, shown):
     from healthtrack.app import readable_time
 
     assert readable_time(stamp) == shown
+
+
+@pytest.mark.parametrize(
+    "stamp, short, shown",
+    [
+        ("2026-12-08", False, "8 Dec 2026"),
+        ("2026-12-08T09:18:47+00:00", False, "8 Dec 2026"),
+        ("2026-12-08", True, "8 Dec"),
+        ("garbage", False, "garbage"),
+    ],
+)
+def test_diary_days_are_shown_in_a_readable_format(stamp, short, shown):
+    from healthtrack.app import readable_day
+
+    assert readable_day(stamp, short=short) == shown
