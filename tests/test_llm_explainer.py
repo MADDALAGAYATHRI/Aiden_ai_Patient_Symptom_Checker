@@ -1,3 +1,4 @@
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -41,9 +42,15 @@ def test_disabled_without_api_key(model):
 
 
 def test_enabled_with_api_key_uses_short_timeout_and_no_retries(model):
+    pytest.importorskip("anthropic", reason="optional package: pip install -r requirements-ai.txt")
     built = create_explainer(model.conditions, env={"ANTHROPIC_API_KEY": "test-key-not-real"})
     assert isinstance(built, LLMExplainer)
     assert built._client.timeout == 20.0 and built._client.max_retries == 0  # constructing makes no network call
+
+
+def test_key_without_the_optional_package_is_off_not_an_error(model, monkeypatch):
+    monkeypatch.setitem(sys.modules, "anthropic", None)  # makes `import anthropic` raise ImportError
+    assert create_explainer(model.conditions, env={"ANTHROPIC_API_KEY": "test-key-not-real"}) is None
 
 
 # ---------- what is sent ----------
