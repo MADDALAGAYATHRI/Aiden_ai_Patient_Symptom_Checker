@@ -66,7 +66,7 @@ scripts/generate_dataset.py   Seeded synthetic dataset generator
 scripts/evaluate_vignettes.py Triage evaluation report (exit code 1 on any under-triage)
 data/symptom_data.csv         Generated dataset (3,000 rows, 50 symptoms, 15 conditions)
 models/metrics.json           Evaluation report from the last training run
-tests/                        656 tests (+ vignettes.json)
+tests/                        662 tests (+ vignettes.json)
 scripts/build_docs.py         Generates docs/DATASHEET.md and docs/MODEL_CARD.md (a test fails if they drift)
 scripts/load_test_api.py      Short stdlib load test for the API
 docs/                         ARCHITECTURE, DECISIONS, API, TESTING, DATASHEET, MODEL_CARD, CROSSCHECK_DDXPLUS

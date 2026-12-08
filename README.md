@@ -43,7 +43,7 @@ second). To train it explicitly and print the evaluation: `python -m healthtrack
 
 ```bash
 pip install -r requirements-dev.txt                   # pytest, hypothesis, ruff
-python -m pytest                                      # 656 tests; 1 skips without requirements-ai.txt
+python -m pytest                                      # 662 tests; 1 skips without requirements-ai.txt
 ruff check . && ruff format --check .
 ```
 
@@ -163,7 +163,7 @@ The full reasoning for these and about 20 more is in [docs/DECISIONS.md](docs/DE
 
 ## Testing
 
-656 tests, run in CI with lint on Python 3.10 and 3.12 for every push. They cover input parsing, the
+662 tests, run in CI with lint on Python 3.10 and 3.12 for every push. They cover input parsing, the
 model and its thresholds, every red-flag and care-level rule, the 55 triage cases, every page and API
 status code, CSRF and security headers, owner-scoped storage and expiry, an accessibility audit of 15
 page states with WCAG colour-contrast checks, property-based tests (which found a real under-triage
@@ -175,7 +175,7 @@ bug) and a load test of the rate limiter. The breakdown by file is in [docs/TEST
   requests are capped at 16 KB.
 - All SQL is parameterised and templates auto-escape output. CSV exports neutralise spreadsheet
   formulas.
-- Every form has a CSRF token. The JSON API accepts only `application/json` and is rate-limited per
+- Every form has a CSRF token, and a request with no session is rejected. The JSON API accepts only `application/json` and is rate-limited per
   IP. Every response sets a strict CSP and other security headers.
 - No secrets in the repo or the Docker image: `SECRET_KEY` and `ANTHROPIC_API_KEY` come from the
   environment, and tests never call the network.
@@ -215,4 +215,10 @@ care level, never lower it. I reviewed each stage before it was committed.
 - The redesign was checked page by page in headless Chrome screenshots at desktop and phone width.
   That caught overlapping step numbers on the home page and wrapping onset buttons, both fixed before
   committing. The accessibility and contrast tests had to keep passing.
+- A final audit before submitting: a fresh clone following this README, 35 end-to-end checks against
+  the running app, every number in this file compared with `models/metrics.json`, and an independent
+  AI code review whose findings were each reproduced before being fixed. It found four bugs, all fixed
+  with regression tests: a saved result could differ from the ranking shown, "chest pain and shortness
+  of breath" (joined with "and" instead of a comma) lost its urgent warning, a form post with no
+  session passed the CSRF check, and follow-up questions were offered at the 15-symptom limit.
 - Not verified: the items under Limitations.

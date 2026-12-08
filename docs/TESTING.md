@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [User guide](USER_GUIDE.md) · [API](API.md) · [Testing](TESTING.md) · [Model card](MODEL_CARD.md) · [Datasheet](DATASHEET.md)
 
-`python -m pytest` runs 656 tests (install `requirements-dev.txt` first; add `requirements-ai.txt` to also run the real-client AI test, which is skipped otherwise). CI runs `ruff check`, `ruff format --check` and the tests on Python 3.10 and 3.12 for every push.
+`python -m pytest` runs 662 tests (install `requirements-dev.txt` first; add `requirements-ai.txt` to also run the real-client AI test, which is skipped otherwise). CI runs `ruff check`, `ruff format --check` and the tests on Python 3.10 and 3.12 for every push.
 
 
 | File | Covers |

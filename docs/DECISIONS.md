@@ -263,6 +263,12 @@ treatment, medication or dosing advice.
 - The FHIR export is illustrative: it is not validated against any FHIR profile or server, and carries
   no clinical codes.
 - Diary days are UTC and entries expire with everything else after 30 days.
+- A saved result stores the symptoms and the ranked scores the user saw, but not the follow-up answers,
+  severity or other details behind them (the privacy page promises those are not kept). So "Run this
+  check again" starts from the symptoms alone and can give different scores, and a saved result does
+  not repeat the urgent warning. The saved page says so.
+- The JSON API takes a list or a comma-separated string only. Unlike the web form it does not read
+  "fever and cough" or negations; such a phrase is returned as unrecognised with a 422.
 - The accessibility checks are structural and dependency-free; they are not axe-core and do not test a
   screen reader or rendered focus behaviour. Playwright/axe was deliberately not added.
 - Logs record counts and codes only, which makes some debugging harder, by design.
