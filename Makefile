@@ -1,7 +1,7 @@
 PYTHON ?= .venv/bin/python
 PORT ?= 5050
 
-.PHONY: help install install-dev data train run test load docker-build docker-run
+.PHONY: help install install-dev install-ai data train run test lint format load docker-build docker-run
 
 help:  ## List the available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-13s %s\n", $$1, $$2}'
@@ -10,8 +10,11 @@ install:  ## Create .venv and install requirements
 	python3 -m venv .venv
 	$(PYTHON) -m pip install -r requirements.txt
 
-install-dev:  ## Also install the development-only test tools (hypothesis)
+install-dev:  ## Also install the development tools (pytest, hypothesis, ruff)
 	$(PYTHON) -m pip install -r requirements-dev.txt
+
+install-ai:  ## Also install the optional AI summary package (needs ANTHROPIC_API_KEY)
+	$(PYTHON) -m pip install -r requirements-ai.txt
 
 load:  ## Short load test against a running server (PORT=5050)
 	$(PYTHON) scripts/load_test_api.py --url http://127.0.0.1:$(PORT)
@@ -27,6 +30,14 @@ run:  ## Start the dev server on port 5050 (override with PORT=...)
 
 test:  ## Run the test suite
 	$(PYTHON) -m pytest -q
+
+lint:  ## Check lint rules and formatting (same as CI)
+	$(PYTHON) -m ruff check .
+	$(PYTHON) -m ruff format --check .
+
+format:  ## Fix import order and reformat the code
+	$(PYTHON) -m ruff check --fix .
+	$(PYTHON) -m ruff format .
 
 docker-build:  ## Build the container image
 	docker build -t healthtrack-ai .

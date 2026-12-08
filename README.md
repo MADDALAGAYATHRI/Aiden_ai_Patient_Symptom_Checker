@@ -15,7 +15,7 @@ It is a **fictional demo** trained on **synthetic data**: it is not medical advi
 ```bash
 git clone https://github.com/MADDALAGAYATHRI/healthtrack-ai.git && cd healthtrack-ai
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
-pip install -r requirements.txt          # add requirements-dev.txt for the property-based tests
+pip install -r requirements.txt          # app only; requirements-dev.txt adds pytest, hypothesis and ruff
 
 python -m healthtrack.app                              # http://127.0.0.1:5000
 ```
@@ -33,10 +33,12 @@ is missing (takes about a second). To train it explicitly and see the evaluation
 python -m healthtrack.ml.training
 ```
 
-Run the tests:
+Run the tests and the linter:
 
 ```bash
+pip install -r requirements-dev.txt
 python -m pytest
+ruff check . && ruff format --check .
 ```
 
 ### Make shortcuts (macOS/Linux)
@@ -48,7 +50,9 @@ python -m pytest
 | `make train` | Train, compare models, write `models/metrics.json` |
 | `make run` | Dev server on port 5050 (`make run PORT=8000` to change) |
 | `make test` | Run the test suite |
-| `make install-dev` | Also install the dev-only test tool (hypothesis) |
+| `make install-dev` | Also install the dev tools (pytest, hypothesis, ruff) |
+| `make install-ai` | Also install the optional AI summary package |
+| `make lint` / `make format` | Check / fix lint and formatting (CI runs the check) |
 | `make load` | Short load test of `POST /api/predict` against a running server |
 | `python scripts/evaluate_vignettes.py` | Triage evaluation on the 55 hand-written vignettes (`--details` lists each) |
 | `make docker-build` / `make docker-run` | Build and run the container on port 8080 |
@@ -65,7 +69,7 @@ secrets: `SECRET_KEY` (and optionally `ANTHROPIC_API_KEY`) are passed at run tim
 
 ### Continuous integration
 
-`.github/workflows/tests.yml` installs the requirements and runs `pytest` on Python 3.10 and
+`.github/workflows/tests.yml` runs `ruff check` and `ruff format --check`, then `pytest` on Python 3.10 and
 3.12 for every push and pull request.
 
 ### Configuration
@@ -77,7 +81,7 @@ All optional, read from the environment:
 | `SECRET_KEY` | Signs the session (CSRF token). A random key is generated per process if unset. |
 | `DB_PATH`, `MODEL_PATH`, `METRICS_PATH` | Where saved results, the model and the training report live |
 | `RETENTION_DAYS` | How long saved results are kept (default 30; whole days, at least 1) |
-| `ANTHROPIC_API_KEY` | Turns on the optional AI-generated summary |
+| `ANTHROPIC_API_KEY` | Turns on the optional AI-generated summary (also `pip install -r requirements-ai.txt`) |
 | `EVENT_LOG=0` | Turn off the structured event log lines on stderr (on by default) |
 | `FLASK_DEBUG=1` | Flask debug mode (development only) |
 
@@ -230,7 +234,8 @@ tests/                        646 tests (+ vignettes.json)
 scripts/build_docs.py         Generates docs/DATASHEET.md and docs/MODEL_CARD.md (a test fails if they drift)
 scripts/load_test_api.py      Short stdlib load test for the API
 docs/                         DATASHEET.md, MODEL_CARD.md, DEMO_SCRIPT.md (talk track for the demo video)
-requirements-dev.txt          Development-only extras (hypothesis)
+requirements-dev.txt          Development only: pytest, hypothesis, ruff
+requirements-ai.txt           Optional: anthropic, for the AI summary
 Dockerfile, Makefile, .github/workflows/tests.yml
 ```
 
