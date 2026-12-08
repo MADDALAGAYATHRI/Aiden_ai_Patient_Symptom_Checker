@@ -17,7 +17,7 @@ from healthtrack.ml.model import (
 )
 from healthtrack.referrals import URGENCY_ORDER, Referral, base_urgency, parse_severity, raise_urgency, recommend
 from healthtrack.safety import Escalation, RedFlagRule, check_context_rules, check_red_flags
-from healthtrack.symptoms import SymptomInputError, parse_symptoms
+from healthtrack.symptoms import MAX_SYMPTOMS, SymptomInputError, parse_symptoms
 
 __all__ = ["CheckResult", "SymptomInputError", "run_check"]
 
@@ -130,7 +130,9 @@ def run_check(
         result.raised_by = _raised_by(result, max(["routine", base], key=URGENCY_ORDER.index))
         return result
     result.reasons = {p.condition: top_reasons(model, parsed.known, p.condition) for p in result.predictions}
-    result.followups = suggest_followups(model, result.predictions, parsed.known, result.ruled_out)
+    # At the symptom limit a "Yes" could not be added, so don't ask.
+    if len(parsed.known) < MAX_SYMPTOMS:
+        result.followups = suggest_followups(model, result.predictions, parsed.known, result.ruled_out)
     result.referral = recommend(result.predictions[0].condition, parsed.known, result.severity, bool(result.alerts))
     result.raised_by = _raised_by(result, result.referral.urgency)
     for escalation in result.escalations:  # only ever raises; see raise_urgency

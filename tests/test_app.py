@@ -150,6 +150,16 @@ def test_post_without_any_session_token_is_rejected(trained, tmp_path):
     assert fresh.post("/save", data={"symptoms": "fever, cough", "csrf_token": ""}).status_code == 400
 
 
+def test_no_follow_up_questions_at_the_symptom_limit(client):
+    fifteen = (
+        "fever, cough, chills, body aches, fatigue, headache, sore throat, runny nose, sneezing, "
+        "congestion, nausea, vomiting, diarrhea, dizziness, joint pain"
+    )
+    html = post(client, "/check", symptoms=fifteen).get_data(as_text=True)
+    assert "Possible conditions" in html
+    assert 'name="answer_yes"' not in html  # a Yes could not be added, so it is not offered
+
+
 def _save_form_fields(html):
     """The hidden fields of the results page's Save form, exactly as a browser would submit them."""
     form = re.search(r'<form method="post" action="/save">(.*?)</form>', html, re.S).group(1)
