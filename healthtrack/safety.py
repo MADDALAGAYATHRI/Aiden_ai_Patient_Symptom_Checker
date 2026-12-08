@@ -119,32 +119,77 @@ class Escalation:
 
 
 CONTEXT_RULES: tuple[ContextRule, ...] = (
-    ContextRule("sudden-severe-headache", "emergency", "a sudden severe headache",
-                all_of=frozenset({"severe headache"}), onset="sudden"),
-    ContextRule("sudden-chest-or-breath", "emergency", "sudden chest pain or shortness of breath",
-                any_of=frozenset({"chest pain", "shortness of breath"}), onset="sudden"),
-    ContextRule("score-chest-pain", "emergency", "chest pain rated {score} out of 10",
-                all_of=frozenset({"chest pain"}), min_score=9),
-    ContextRule("score-breathless", "emergency", "shortness of breath rated {score} out of 10",
-                all_of=frozenset({"shortness of breath"}), min_score=9),
-    ContextRule("sudden-vision-or-numbness", "soon", "sudden blurred vision or numbness",
-                any_of=frozenset({"blurred vision", "numbness in hands or feet"}), onset="sudden"),
+    ContextRule(
+        "sudden-severe-headache",
+        "emergency",
+        "a sudden severe headache",
+        all_of=frozenset({"severe headache"}),
+        onset="sudden",
+    ),
+    ContextRule(
+        "sudden-chest-or-breath",
+        "emergency",
+        "sudden chest pain or shortness of breath",
+        any_of=frozenset({"chest pain", "shortness of breath"}),
+        onset="sudden",
+    ),
+    ContextRule(
+        "score-chest-pain",
+        "emergency",
+        "chest pain rated {score} out of 10",
+        all_of=frozenset({"chest pain"}),
+        min_score=9,
+    ),
+    ContextRule(
+        "score-breathless",
+        "emergency",
+        "shortness of breath rated {score} out of 10",
+        all_of=frozenset({"shortness of breath"}),
+        min_score=9,
+    ),
+    ContextRule(
+        "sudden-vision-or-numbness",
+        "soon",
+        "sudden blurred vision or numbness",
+        any_of=frozenset({"blurred vision", "numbness in hands or feet"}),
+        onset="sudden",
+    ),
     ContextRule("very-severe-score", "soon", "severity rated {score} out of 10", min_score=9),
     ContextRule("high-score", "routine", "severity rated {score} out of 10", min_score=7),
     ContextRule("fever-three-days", "routine", "fever for {duration}", any_of=FEVER, min_hours=72),
-    ContextRule("vomiting-diarrhea-two-days", "routine", "vomiting or diarrhea for {duration}",
-                any_of=frozenset({"vomiting", "diarrhea"}), min_hours=48),
+    ContextRule(
+        "vomiting-diarrhea-two-days",
+        "routine",
+        "vomiting or diarrhea for {duration}",
+        any_of=frozenset({"vomiting", "diarrhea"}),
+        min_hours=48,
+    ),
     ContextRule("lasting-a-week", "routine", "symptoms lasting {duration}", min_hours=24 * 7),
     # Age: only ever raise caution at the extremes of age (illustrative, not clinical).
     ContextRule("infant-any-symptom", "routine", "any symptom in a baby under 1", age_band="under 1"),
     ContextRule("infant-fever", "soon", "fever in a baby under 1", any_of=FEVER, age_band="under 1"),
-    ContextRule("infant-vomiting-diarrhea", "soon", "vomiting or diarrhea in a baby under 1",
-                any_of=frozenset({"vomiting", "diarrhea"}), age_band="under 1"),
-    ContextRule("infant-breathing", "emergency", "breathing difficulty in a baby under 1",
-                any_of=frozenset({"shortness of breath", "wheezing"}), age_band="under 1"),
+    ContextRule(
+        "infant-vomiting-diarrhea",
+        "soon",
+        "vomiting or diarrhea in a baby under 1",
+        any_of=frozenset({"vomiting", "diarrhea"}),
+        age_band="under 1",
+    ),
+    ContextRule(
+        "infant-breathing",
+        "emergency",
+        "breathing difficulty in a baby under 1",
+        any_of=frozenset({"shortness of breath", "wheezing"}),
+        age_band="under 1",
+    ),
     ContextRule("older-any-symptom", "routine", "any symptom at age 65 or over", age_band="65+"),
-    ContextRule("older-chest-or-breath", "emergency", "chest pain or shortness of breath at age 65 or over",
-                any_of=frozenset({"chest pain", "shortness of breath"}), age_band="65+"),
+    ContextRule(
+        "older-chest-or-breath",
+        "emergency",
+        "chest pain or shortness of breath at age 65 or over",
+        any_of=frozenset({"chest pain", "shortness of breath"}),
+        age_band="65+",
+    ),
 )
 
 
@@ -154,7 +199,9 @@ def check_context_rules(
     """Every rule that applies, most urgent first. Empty when no context was given."""
     entered = set(symptoms)
     found = [
-        Escalation(rule.id, rule.level, rule.reason.format(duration=context.duration_text, score=context.severity_score))
+        Escalation(
+            rule.id, rule.level, rule.reason.format(duration=context.duration_text, score=context.severity_score)
+        )
         for rule in rules
         if rule.applies(entered, context)
     ]

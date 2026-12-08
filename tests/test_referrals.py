@@ -23,7 +23,7 @@ def test_every_condition_has_a_specialist(model):
 def test_every_referenced_symptom_is_in_the_vocabulary(model):
     # A misspelt key would silently never match.
     assert set(SYMPTOM_SPECIALISTS) <= model.vocabulary
-    assert SEVERE_SYMPTOMS <= model.vocabulary
+    assert model.vocabulary >= SEVERE_SYMPTOMS
 
 
 # ---------- severity ----------
@@ -78,7 +78,9 @@ def test_throat_infection_points_to_ent():
 
 
 def test_symptom_specialists_are_listed_once_and_exclude_the_main_one():
-    referral = recommend("Migraine", ["headache", "blurred vision", "rash", "itching", "numbness in hands or feet"], None)
+    referral = recommend(
+        "Migraine", ["headache", "blurred vision", "rash", "itching", "numbness in hands or feet"], None
+    )
     titles = [doc.title for _, doc in referral.also_relevant]
     assert titles == ["Ophthalmologist", "Dermatologist"]  # neurologist is the main one; dermatologist only once
 
@@ -106,8 +108,12 @@ def test_no_referral_without_a_prediction(model):
 
 @pytest.mark.parametrize(
     "condition, phrase",
-    [("Strep Throat", "an ENT specialist"), ("Food Allergy Reaction", "an Allergist"),
-     ("Urinary Tract Infection", "a Urologist"), ("Hypertension", "a Cardiologist")],
+    [
+        ("Strep Throat", "an ENT specialist"),
+        ("Food Allergy Reaction", "an Allergist"),
+        ("Urinary Tract Infection", "a Urologist"),
+        ("Hypertension", "a Cardiologist"),
+    ],
 )
 def test_advice_uses_the_right_article(condition, phrase):
     assert phrase in recommend(condition, [], "severe").advice

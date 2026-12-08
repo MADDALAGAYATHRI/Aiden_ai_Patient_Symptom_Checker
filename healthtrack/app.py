@@ -18,15 +18,15 @@ from healthtrack.diary import build_timeline, clean_episode
 from healthtrack.events import configure_logging, log_check, log_event
 from healthtrack.fhir import to_fhir_bundle
 from healthtrack.followup import apply_answer, describe_answer
+from healthtrack.insights import build_insights, load_metrics
 from healthtrack.interpret import interpret
+from healthtrack.llm_explainer import create_explainer
+from healthtrack.ml.training import DEFAULT_METRICS_PATH, DEFAULT_MODEL_PATH, ensure_model
 from healthtrack.privacy import DEFAULT_RETENTION_DAYS, owner_id, retention_days
 from healthtrack.ratelimit import RateLimiter
 from healthtrack.referrals import CONDITION_SPECIALISTS, SEVERITY_LEVELS, URGENCY_LABELS
-from healthtrack.saved_results import clean_query, filter_results, to_csv, to_records
-from healthtrack.insights import build_insights, load_metrics
-from healthtrack.llm_explainer import create_explainer
-from healthtrack.ml.training import DEFAULT_METRICS_PATH, DEFAULT_MODEL_PATH, ensure_model
 from healthtrack.safety import URGENT_ADVICE
+from healthtrack.saved_results import clean_query, filter_results, to_csv, to_records
 from healthtrack.service import SymptomInputError, run_check
 from healthtrack.storage import ResultStore
 from healthtrack.symptoms import MAX_SYMPTOMS
@@ -63,14 +63,14 @@ def create_app(test_config: dict | None = None) -> Flask:
     configure_logging(os.environ.get("EVENT_LOG", "1") != "0")
     started = time.monotonic()
     model = ensure_model(Path(app.config["MODEL_PATH"]), Path(app.config["METRICS_PATH"]))
-    log_event("model_loaded", model_version=model.version, symptoms=len(model.symptoms), conditions=len(model.conditions))
+    log_event(
+        "model_loaded", model_version=model.version, symptoms=len(model.symptoms), conditions=len(model.conditions)
+    )
     store = ResultStore(app.config["DB_PATH"])
     limiter = RateLimiter(app.config["API_RATE_LIMIT"], app.config["API_RATE_WINDOW"])
     app.register_blueprint(create_api_blueprint(model, limiter))
     # Tests inject a fake (or None) through config; otherwise it is on only if ANTHROPIC_API_KEY is set.
-    explainer = (
-        app.config["LLM_EXPLAINER"] if "LLM_EXPLAINER" in app.config else create_explainer(model.conditions)
-    )
+    explainer = app.config["LLM_EXPLAINER"] if "LLM_EXPLAINER" in app.config else create_explainer(model.conditions)
 
     # ---------- CSRF + security headers ----------
     def csrf_token() -> str:
@@ -99,10 +99,18 @@ def create_app(test_config: dict | None = None) -> Flask:
     def render_form(raw: str = "", error: str | None = None, form=None) -> str:
         form = form or {}
         return render_template(
-            "index.html", suggestions=model.symptoms, raw=raw, error=error, form=form,
-            severity=form.get("severity"), severity_levels=SEVERITY_LEVELS,
-            duration_units=DURATION_UNITS, onsets=ONSETS, age_bands=AGE_BANDS,
-            symptom_count=len(model.symptoms), condition_count=len(model.conditions),
+            "index.html",
+            suggestions=model.symptoms,
+            raw=raw,
+            error=error,
+            form=form,
+            severity=form.get("severity"),
+            severity_levels=SEVERITY_LEVELS,
+            duration_units=DURATION_UNITS,
+            onsets=ONSETS,
+            age_bands=AGE_BANDS,
+            symptom_count=len(model.symptoms),
+            condition_count=len(model.conditions),
             max_symptoms=MAX_SYMPTOMS,
         )
 
@@ -112,11 +120,16 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     def render_results(result, **extra) -> str:
         return render_template(
-            "results.html", result=result,
-            symptoms_value=", ".join(result.known), ruled_out_value=", ".join(result.ruled_out),
-            urgent_advice=URGENT_ADVICE, ai_enabled=explainer is not None,
-            specialists=CONDITION_SPECIALISTS, urgency_labels=URGENCY_LABELS,
-            episodes=[e.name for e in store.episodes(session["owner"])] if "owner" in session else [], **extra,
+            "results.html",
+            result=result,
+            symptoms_value=", ".join(result.known),
+            ruled_out_value=", ".join(result.ruled_out),
+            urgent_advice=URGENT_ADVICE,
+            ai_enabled=explainer is not None,
+            specialists=CONDITION_SPECIALISTS,
+            urgency_labels=URGENCY_LABELS,
+            episodes=[e.name for e in store.episodes(session["owner"])] if "owner" in session else [],
+            **extra,
         )
 
     @app.post("/check")
@@ -186,7 +199,12 @@ def create_app(test_config: dict | None = None) -> Flask:
             flash("There is nothing to save because no prediction could be made.", "error")
             return redirect(url_for("index"))
         store.save(current_owner(), result.known, result.predictions, episode, model.version)
-        log_event("result_saved", symptom_count=len(result.known), has_episode=episode is not None, model_version=model.version)
+        log_event(
+            "result_saved",
+            symptom_count=len(result.known),
+            has_episode=episode is not None,
+            model_version=model.version,
+        )
         flash("Result saved.", "success")
         return redirect(url_for("diary_timeline", name=episode) if episode else url_for("saved"))
 
@@ -203,7 +221,9 @@ def create_app(test_config: dict | None = None) -> Flask:
         rows = store.list(current_owner(), name) if name else []
         if not rows:
             abort(404)
-        return render_template("timeline.html", name=rows[-1].episode, timeline=build_timeline(rows))  # first-used spelling
+        return render_template(
+            "timeline.html", name=rows[-1].episode, timeline=build_timeline(rows)
+        )  # first-used spelling
 
     @app.get("/saved")
     def saved():
@@ -260,7 +280,9 @@ def create_app(test_config: dict | None = None) -> Flask:
     @app.get("/privacy")
     def privacy():
         owned = store.list(current_owner())
-        return render_template("privacy.html", retention_days=retention, saved_count=len(owned), ai_enabled=explainer is not None)
+        return render_template(
+            "privacy.html", retention_days=retention, saved_count=len(owned), ai_enabled=explainer is not None
+        )
 
     @app.get("/model")
     def model_insights():

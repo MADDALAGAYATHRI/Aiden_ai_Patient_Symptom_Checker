@@ -36,7 +36,9 @@ def test_no_fever_but_chills_is_two_clauses(vocab):
 
 def test_negation_covers_a_list_but_not_a_comma_separated_next_symptom(vocab):
     assert read("no fever or cough, headache", vocab) == [
-        ("fever", True, "recognised"), ("cough", True, "recognised"), ("headache", False, "recognised")
+        ("fever", True, "recognised"),
+        ("cough", True, "recognised"),
+        ("headache", False, "recognised"),
     ]
     assert read("without cough and fever", vocab) == [("cough", True, "recognised"), ("fever", True, "recognised")]
 
@@ -57,7 +59,9 @@ def test_plain_input_needs_no_confirmation(vocab):
 
 
 # ---------- typos ----------
-@pytest.mark.parametrize("typo, expected", [("hedache", "headache"), ("feaver", "fever"), ("nausia", "nausea"), ("diarhea", "diarrhea")])
+@pytest.mark.parametrize(
+    "typo, expected", [("hedache", "headache"), ("feaver", "fever"), ("nausia", "nausea"), ("diarhea", "diarrhea")]
+)
 def test_typos_get_a_suggestion_never_an_automatic_fix(typo, expected, vocab):
     [item] = interpret(typo, vocab).items
     assert item.status == "suggested" and expected in item.suggestions

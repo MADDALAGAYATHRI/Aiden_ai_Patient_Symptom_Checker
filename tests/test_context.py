@@ -34,12 +34,22 @@ def test_duration_unit_defaults_to_days_when_only_a_number_is_given():
 @pytest.mark.parametrize(
     "bad",
     [
-        {"duration_value": "0"}, {"duration_value": "-3"}, {"duration_value": "abc"}, {"duration_value": "1.5"},
-        {"duration_value": "366", "duration_unit": "days"}, {"duration_value": "8761", "duration_unit": "hours"},
+        {"duration_value": "0"},
+        {"duration_value": "-3"},
+        {"duration_value": "abc"},
+        {"duration_value": "1.5"},
+        {"duration_value": "366", "duration_unit": "days"},
+        {"duration_value": "8761", "duration_unit": "hours"},
         {"duration_value": "2", "duration_unit": "weeks"},
-        {"onset": "soonish"}, {"onset": "sudden<script>"},
-        {"severity_score": "0"}, {"severity_score": "11"}, {"severity_score": "high"}, {"severity_score": "5.5"},
-        {"severity_score": True}, {"duration_value": [3]}, {"onset": {"a": 1}},
+        {"onset": "soonish"},
+        {"onset": "sudden<script>"},
+        {"severity_score": "0"},
+        {"severity_score": "11"},
+        {"severity_score": "high"},
+        {"severity_score": "5.5"},
+        {"severity_score": True},
+        {"duration_value": [3]},
+        {"onset": {"a": 1}},
     ],
 )
 def test_invalid_input_is_rejected(bad):
@@ -67,21 +77,41 @@ def test_a_rule_without_a_context_condition_is_refused():
 # each case: (rule id, symptoms, context fields that trigger it, expected reason)
 TRIGGERS = [
     ("sudden-severe-headache", ["severe headache"], {"onset": "sudden"}, "a sudden severe headache"),
-    ("sudden-chest-or-breath", ["shortness of breath"], {"onset": "sudden"}, "sudden chest pain or shortness of breath"),
+    (
+        "sudden-chest-or-breath",
+        ["shortness of breath"],
+        {"onset": "sudden"},
+        "sudden chest pain or shortness of breath",
+    ),
     ("score-chest-pain", ["chest pain"], {"severity_score": 9}, "chest pain rated 9 out of 10"),
     ("score-breathless", ["shortness of breath"], {"severity_score": 10}, "shortness of breath rated 10 out of 10"),
-    ("sudden-vision-or-numbness", ["numbness in hands or feet"], {"onset": "sudden"}, "sudden blurred vision or numbness"),
+    (
+        "sudden-vision-or-numbness",
+        ["numbness in hands or feet"],
+        {"onset": "sudden"},
+        "sudden blurred vision or numbness",
+    ),
     ("very-severe-score", ["headache"], {"severity_score": 9}, "severity rated 9 out of 10"),
     ("high-score", ["headache"], {"severity_score": 7}, "severity rated 7 out of 10"),
     ("fever-three-days", ["mild fever"], {"duration_value": 3, "duration_unit": "days"}, "fever for 3 days"),
-    ("vomiting-diarrhea-two-days", ["diarrhea"], {"duration_value": 48, "duration_unit": "hours"}, "vomiting or diarrhea for 48 hours"),
+    (
+        "vomiting-diarrhea-two-days",
+        ["diarrhea"],
+        {"duration_value": 48, "duration_unit": "hours"},
+        "vomiting or diarrhea for 48 hours",
+    ),
     ("lasting-a-week", ["headache"], {"duration_value": 7, "duration_unit": "days"}, "symptoms lasting 7 days"),
     ("infant-any-symptom", ["cough"], {"age_band": "under 1"}, "any symptom in a baby under 1"),
     ("infant-fever", ["mild fever"], {"age_band": "under 1"}, "fever in a baby under 1"),
     ("infant-vomiting-diarrhea", ["vomiting"], {"age_band": "under 1"}, "vomiting or diarrhea in a baby under 1"),
     ("infant-breathing", ["wheezing"], {"age_band": "under 1"}, "breathing difficulty in a baby under 1"),
     ("older-any-symptom", ["cough"], {"age_band": "65+"}, "any symptom at age 65 or over"),
-    ("older-chest-or-breath", ["chest pain"], {"age_band": "65+"}, "chest pain or shortness of breath at age 65 or over"),
+    (
+        "older-chest-or-breath",
+        ["chest pain"],
+        {"age_band": "65+"},
+        "chest pain or shortness of breath at age 65 or over",
+    ),
 ]
 
 
@@ -115,7 +145,9 @@ def test_below_threshold_or_unrelated_details_do_not_fire_a_rule(symptoms, field
 
 
 def test_results_are_sorted_most_urgent_first():
-    found = check_context_rules(["chest pain"], parse_context({"severity_score": 9, "duration_value": 8, "duration_unit": "days"}))
+    found = check_context_rules(
+        ["chest pain"], parse_context({"severity_score": 9, "duration_value": 8, "duration_unit": "days"})
+    )
     levels = [URGENCY_ORDER.index(e.level) for e in found]
     assert levels == sorted(levels, reverse=True) and found[0].level == "emergency"
 
@@ -124,7 +156,9 @@ def test_results_are_sorted_most_urgent_first():
 def test_fever_for_four_days_raises_a_mild_case_and_says_why(model):
     result = run_check("fever, cough, body aches", model, severity="mild")
     assert result.urgency == "watch" and result.raised_by == []
-    raised = run_check("fever, cough, body aches", model, severity="mild", context=ctx(duration_value=4, duration_unit="days"))
+    raised = run_check(
+        "fever, cough, body aches", model, severity="mild", context=ctx(duration_value=4, duration_unit="days")
+    )
     assert raised.urgency == "routine"
     assert [e.reason for e in raised.raised_by] == ["fever for 4 days"]
     assert "Book a GP appointment" in raised.referral.advice  # the advice follows the raised level
@@ -152,13 +186,20 @@ def test_context_rules_still_apply_when_no_prediction_can_be_made(model):
 # ---------- the safety property: details never LOWER urgency ----------
 GRID = [
     {},
-    {"onset": "gradual"}, {"onset": "sudden"},
-    {"severity_score": 1}, {"severity_score": 5}, {"severity_score": 9},
-    {"duration_value": 1, "duration_unit": "hours"}, {"duration_value": 2, "duration_unit": "days"},
+    {"onset": "gradual"},
+    {"onset": "sudden"},
+    {"severity_score": 1},
+    {"severity_score": 5},
+    {"severity_score": 9},
+    {"duration_value": 1, "duration_unit": "hours"},
+    {"duration_value": 2, "duration_unit": "days"},
     {"duration_value": 10, "duration_unit": "days"},
     {"onset": "gradual", "severity_score": 1, "duration_value": 1, "duration_unit": "hours"},  # all "low-risk" values
     {"onset": "sudden", "severity_score": 10, "duration_value": 30, "duration_unit": "days"},
-    {"age_band": "under 1"}, {"age_band": "1-17"}, {"age_band": "18-64"}, {"age_band": "65+"},
+    {"age_band": "under 1"},
+    {"age_band": "1-17"},
+    {"age_band": "18-64"},
+    {"age_band": "65+"},
     {"age_band": "18-64", "onset": "gradual", "severity_score": 1},  # age adds nothing, the rest is low-risk
 ]
 
@@ -185,7 +226,11 @@ def test_filling_in_a_detail_that_was_blank_never_lowers_urgency(model):
                     base_ctx["duration_unit"] = "days"
                 base = run_check(sym, model, context=parse_context(base_ctx)).urgency
                 for value in options[blank]:
-                    extra = {**base_ctx, blank: value, **({"duration_unit": "days"} if blank == "duration_value" else {})}
+                    extra = {
+                        **base_ctx,
+                        blank: value,
+                        **({"duration_unit": "days"} if blank == "duration_value" else {}),
+                    }
                     assert rank(run_check(sym, model, context=parse_context(extra)).urgency) >= rank(base), (sym, extra)
 
 
@@ -256,4 +301,6 @@ def test_filtering_by_age_never_lowers_the_care_level(model):
     for v in load_vignettes():
         base = run_check(v.symptoms, model, severity=v.severity).urgency
         for band in ("under 1", "1-17", "18-64", "65+"):
-            assert rank(run_check(v.symptoms, model, severity=v.severity, context=ctx(age_band=band)).urgency) >= rank(base), (v.id, band)
+            assert rank(run_check(v.symptoms, model, severity=v.severity, context=ctx(age_band=band)).urgency) >= rank(
+                base
+            ), (v.id, band)

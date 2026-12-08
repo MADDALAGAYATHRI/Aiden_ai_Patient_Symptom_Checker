@@ -60,7 +60,11 @@ def result_to_json(result: CheckResult) -> dict:
         payload["urgent_advice"] = URGENT_ADVICE
     if result.ok:
         payload["predictions"] = [
-            {"condition": p.condition, "confidence": round(p.confidence, 4), "reasons": result.reasons.get(p.condition, [])}
+            {
+                "condition": p.condition,
+                "confidence": round(p.confidence, 4),
+                "reasons": result.reasons.get(p.condition, []),
+            }
             for p in result.predictions
         ]
         payload["follow_up_questions"] = [f.symptom for f in result.followups]
@@ -105,8 +109,10 @@ def create_api_blueprint(model: SymptomModel, limiter: RateLimiter) -> Blueprint
         try:
             body = request.get_json(silent=True)
             result = run_check(
-                symptoms_from_body(body), model,
-                severity=severity_from_body(body), context=parse_context(body),
+                symptoms_from_body(body),
+                model,
+                severity=severity_from_body(body),
+                context=parse_context(body),
             )
         except SymptomInputError as exc:
             log_event("api_predict", status=400)
@@ -114,7 +120,9 @@ def create_api_blueprint(model: SymptomModel, limiter: RateLimiter) -> Blueprint
         log_check(result, "api")
         if not result.ok:
             log_event("api_predict", status=422)
-            return error(422, "no_prediction", result.message or "No prediction could be made.", **result_to_json(result))
+            return error(
+                422, "no_prediction", result.message or "No prediction could be made.", **result_to_json(result)
+            )
         log_event("api_predict", status=200)
         return jsonify(result_to_json(result)), 200
 

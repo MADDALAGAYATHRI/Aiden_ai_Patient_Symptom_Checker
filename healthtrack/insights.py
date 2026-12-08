@@ -93,8 +93,11 @@ class ReliabilityRow:
 def reliability_rows(table: list[dict]) -> list[ReliabilityRow]:
     """Non-empty confidence bins, lowest confidence first."""
     return [
-        ReliabilityRow(f"{round(r['low'] * 100)}-{round(r['high'] * 100)}%", r["count"], r["mean_confidence"], r["accuracy"])
-        for r in table if r["count"]
+        ReliabilityRow(
+            f"{round(r['low'] * 100)}-{round(r['high'] * 100)}%", r["count"], r["mean_confidence"], r["accuracy"]
+        )
+        for r in table
+        if r["count"]
     ]
 
 
@@ -121,12 +124,14 @@ def build_insights(metrics: dict | None) -> dict | None:
         "dataset": {key: metrics[key] for key in ("rows", "symptoms", "conditions", "test_size", "drop_probability")},
         "candidates": metrics["candidates"],
         "conditions": condition_rows(evaluation) if evaluation else [],
-        "macro_f1": {
-            scenario: evaluation[scenario]["macro_f1"] for scenario in ("full_reporting", "partial_reporting")
-        } if evaluation else {},
+        "macro_f1": {scenario: evaluation[scenario]["macro_f1"] for scenario in ("full_reporting", "partial_reporting")}
+        if evaluation
+        else {},
         "matrices": {
             scenario: matrix_rows(evaluation[scenario]) for scenario in ("partial_reporting", "full_reporting")
-        } if evaluation else {},
+        }
+        if evaluation
+        else {},
         "labels": evaluation["full_reporting"]["labels"] if evaluation else [],
         "calibration": build_calibration(metrics.get("calibration")),
     }

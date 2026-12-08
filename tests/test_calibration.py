@@ -134,7 +134,9 @@ def test_best_fit_score_is_higher_for_a_typical_combination(model):
 
 
 def test_threshold_flags_about_the_requested_share_of_training_rows(model):
-    rows = np.array([[1 if i in (a, b) else 0 for i in range(len(model.symptoms))] for a in range(10) for b in range(a + 1, 10)])
+    rows = np.array(
+        [[1 if i in (a, b) else 0 for i in range(len(model.symptoms))] for a in range(10) for b in range(a + 1, 10)]
+    )
     th = fit_unusual_threshold(model._presence(), rows, 0.10)
     assert np.mean(best_fit_scores(model._presence(), rows) < th) == pytest.approx(0.10, abs=0.05)
 
@@ -198,15 +200,30 @@ def test_insights_view_data_for_calibration(trained):
 
 def test_reports_from_before_calibration_still_render():
     assert build_calibration(None) is None
-    assert build_insights({"selected_model": "X", "selection_criterion": "c", "rows": 1, "symptoms": 1, "conditions": 1,
-                           "test_size": .2, "drop_probability": .3, "candidates": {}})["calibration"] is None
+    assert (
+        build_insights(
+            {
+                "selected_model": "X",
+                "selection_criterion": "c",
+                "rows": 1,
+                "symptoms": 1,
+                "conditions": 1,
+                "test_size": 0.2,
+                "drop_probability": 0.3,
+                "candidates": {},
+            }
+        )["calibration"]
+        is None
+    )
 
 
 def test_reliability_rows_skip_empty_bins_and_compute_the_gap():
-    rows = reliability_rows([
-        {"low": 0.0, "high": 0.1, "count": 0, "mean_confidence": None, "accuracy": None},
-        {"low": 0.9, "high": 1.0, "count": 10, "mean_confidence": 0.95, "accuracy": 0.9},
-    ])
+    rows = reliability_rows(
+        [
+            {"low": 0.0, "high": 0.1, "count": 0, "mean_confidence": None, "accuracy": None},
+            {"low": 0.9, "high": 1.0, "count": 10, "mean_confidence": 0.95, "accuracy": 0.9},
+        ]
+    )
     assert len(rows) == 1 and rows[0].label == "90-100%" and rows[0].gap == pytest.approx(-0.05)
 
 

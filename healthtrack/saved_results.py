@@ -24,7 +24,8 @@ def filter_results(results: list[SavedResult], query: str) -> list[SavedResult]:
     if not query:
         return results
     return [
-        r for r in results
+        r
+        for r in results
         if any(query in text.lower() for text in [*r.symptoms, *(p.condition for p in r.predictions), r.episode or ""])
     ]
 

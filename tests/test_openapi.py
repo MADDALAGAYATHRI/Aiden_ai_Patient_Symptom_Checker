@@ -66,7 +66,11 @@ def test_the_validator_itself_catches_mistakes():
 
 # ---------- the document itself ----------
 def test_spec_is_a_well_formed_openapi_3_document():
-    assert SPEC["openapi"].startswith("3.") and SPEC["info"]["title"] and "not medical advice" in SPEC["info"]["description"].lower()
+    assert (
+        SPEC["openapi"].startswith("3.")
+        and SPEC["info"]["title"]
+        and "not medical advice" in SPEC["info"]["description"].lower()
+    )
     for path, operations in SPEC["paths"].items():
         for method, op in operations.items():
             assert op["operationId"] and op["responses"], (path, method)
@@ -82,6 +86,7 @@ def test_every_ref_resolves():
         elif isinstance(node, list):
             for v in node:
                 walk(v)
+
     walk(SPEC)
 
 
@@ -89,9 +94,18 @@ def test_every_ref_resolves():
 @pytest.fixture
 def make_client(trained, tmp_path):
     def build(**config):
-        app = create_app({"TESTING": True, "MODEL_PATH": str(trained["model_path"]), "METRICS_PATH": str(trained["metrics_path"]),
-                          "DB_PATH": str(tmp_path / "oa.db"), "LLM_EXPLAINER": None, **config})
+        app = create_app(
+            {
+                "TESTING": True,
+                "MODEL_PATH": str(trained["model_path"]),
+                "METRICS_PATH": str(trained["metrics_path"]),
+                "DB_PATH": str(tmp_path / "oa.db"),
+                "LLM_EXPLAINER": None,
+                **config,
+            }
+        )
         return app.test_client()
+
     return build
 
 
@@ -136,11 +150,19 @@ def test_documented_statuses_are_exactly_the_ones_the_api_can_return():
 def test_every_documented_request_field_is_accepted(make_client):
     client = make_client(API_RATE_LIMIT=1000)
     properties = SPEC["components"]["schemas"]["PredictRequest"]["properties"]
-    samples = {"severity": "moderate", "duration_value": 3, "duration_unit": "days", "onset": "gradual",
-               "severity_score": 4, "age_band": "18-64"}
+    samples = {
+        "severity": "moderate",
+        "duration_value": 3,
+        "duration_unit": "days",
+        "onset": "gradual",
+        "severity_score": 4,
+        "age_band": "18-64",
+    }
     assert set(samples) | {"symptoms"} == set(properties)
     for field, value in samples.items():
-        assert client.post("/api/predict", json={"symptoms": ["fever", "cough"], field: value}).status_code == 200, field
+        assert client.post("/api/predict", json={"symptoms": ["fever", "cough"], field: value}).status_code == 200, (
+            field
+        )
         assert problems(properties[field], value) == [], field  # the sample is valid under the documented schema too
 
 
@@ -166,7 +188,10 @@ def test_responses_never_contain_undocumented_fields(make_client):
 
 def test_healthz_matches_its_schema(make_client):
     body = make_client().get("/healthz").get_json()
-    assert problems(SPEC["paths"]["/healthz"]["get"]["responses"]["200"]["content"]["application/json"]["schema"], body) == []
+    assert (
+        problems(SPEC["paths"]["/healthz"]["get"]["responses"]["200"]["content"]["application/json"]["schema"], body)
+        == []
+    )
 
 
 def test_the_spec_is_served_by_the_api(make_client):

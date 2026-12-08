@@ -10,12 +10,14 @@ TOKEN = "test-token"
 
 @pytest.fixture
 def client(trained, tmp_path):
-    app = create_app({
-        "TESTING": True,
-        "MODEL_PATH": str(trained["model_path"]),
-        "METRICS_PATH": str(trained["metrics_path"]),
-        "DB_PATH": str(tmp_path / "app.db"),
-    })
+    app = create_app(
+        {
+            "TESTING": True,
+            "MODEL_PATH": str(trained["model_path"]),
+            "METRICS_PATH": str(trained["metrics_path"]),
+            "DB_PATH": str(tmp_path / "app.db"),
+        }
+    )
     with app.test_client() as c:
         with c.session_transaction() as session:
             session["csrf"] = TOKEN
@@ -96,7 +98,9 @@ def test_partially_recognised_input_notes_what_was_ignored(client):
 def test_save_list_and_delete_flow(client):
     assert "Nothing saved yet" in client.get("/saved").get_data(as_text=True)
 
-    response = client.post("/save", data={"csrf_token": TOKEN, "symptoms": "sneezing, itchy eyes"}, follow_redirects=True)
+    response = client.post(
+        "/save", data={"csrf_token": TOKEN, "symptoms": "sneezing, itchy eyes"}, follow_redirects=True
+    )
     html = response.get_data(as_text=True)
     assert "Result saved" in html
     assert "Allergic Rhinitis" in html
@@ -117,13 +121,17 @@ def test_save_ignores_client_supplied_scores(client):
 
 
 def test_save_without_symptoms_is_rejected(client):
-    html = client.post("/save", data={"csrf_token": TOKEN, "symptoms": ""}, follow_redirects=True).get_data(as_text=True)
+    html = client.post("/save", data={"csrf_token": TOKEN, "symptoms": ""}, follow_redirects=True).get_data(
+        as_text=True
+    )
     assert "Enter at least one symptom" in html
     assert "Nothing saved yet" in client.get("/saved").get_data(as_text=True)
 
 
 def test_save_with_unrecognised_symptoms_saves_nothing(client):
-    html = client.post("/save", data={"csrf_token": TOKEN, "symptoms": "toothache"}, follow_redirects=True).get_data(as_text=True)
+    html = client.post("/save", data={"csrf_token": TOKEN, "symptoms": "toothache"}, follow_redirects=True).get_data(
+        as_text=True
+    )
     assert "nothing to save" in html
 
 
@@ -199,7 +207,7 @@ def test_answering_no_changes_the_ranking_and_says_so(client):
     html = post(client, "/check", symptoms="fever, cough", answer_no="chills").get_data(as_text=True)
     assert "You said you don&#39;t have <strong>chills</strong>" in html or "don't have <strong>chills</strong>" in html
     assert "<strong>COVID-19</strong> is now the top match" in html
-    assert re.search(r'Top match</span>COVID-19', html)
+    assert re.search(r"Top match</span>COVID-19", html)
 
 
 def test_follow_up_questions_explain_why_they_are_asked(client):
@@ -241,12 +249,14 @@ def test_model_page_shows_comparison_metrics_and_confusion_matrix(client, traine
 
 
 def test_model_page_without_report_explains_how_to_create_one(trained, tmp_path):
-    app = create_app({
-        "TESTING": True,
-        "MODEL_PATH": str(trained["model_path"]),
-        "METRICS_PATH": str(tmp_path / "missing.json"),
-        "DB_PATH": str(tmp_path / "app.db"),
-    })
+    app = create_app(
+        {
+            "TESTING": True,
+            "MODEL_PATH": str(trained["model_path"]),
+            "METRICS_PATH": str(tmp_path / "missing.json"),
+            "DB_PATH": str(tmp_path / "app.db"),
+        }
+    )
     response = app.test_client().get("/model")
     assert response.status_code == 200
     assert "No training report found" in response.get_data(as_text=True)
@@ -312,13 +322,15 @@ class FakeExplainer:
 
 
 def ai_client(trained, tmp_path, explainer):
-    app = create_app({
-        "TESTING": True,
-        "MODEL_PATH": str(trained["model_path"]),
-        "METRICS_PATH": str(trained["metrics_path"]),
-        "DB_PATH": str(tmp_path / "ai.db"),
-        "LLM_EXPLAINER": explainer,
-    })
+    app = create_app(
+        {
+            "TESTING": True,
+            "MODEL_PATH": str(trained["model_path"]),
+            "METRICS_PATH": str(trained["metrics_path"]),
+            "DB_PATH": str(tmp_path / "ai.db"),
+            "LLM_EXPLAINER": explainer,
+        }
+    )
     c = app.test_client()
     with c.session_transaction() as session:
         session["csrf"] = TOKEN
@@ -370,7 +382,9 @@ def test_home_form_offers_severity_choices(client):
 
 
 def test_results_recommend_a_specialist_based_on_severity(client):
-    html = post(client, "/check", symptoms="headache, nausea, sensitivity to light", severity="severe").get_data(as_text=True)
+    html = post(client, "/check", symptoms="headache, nausea, sensitivity to light", severity="severe").get_data(
+        as_text=True
+    )
     assert "Who to see" in html
     assert "See a Neurologist soon" in html
     assert "Specialist: Neurologist" in html
@@ -379,7 +393,9 @@ def test_results_recommend_a_specialist_based_on_severity(client):
 def test_severity_is_carried_into_follow_up_answers(client):
     html = post(client, "/check", symptoms="fever, cough", severity="moderate").get_data(as_text=True)
     assert 'name="severity" value="moderate"' in html
-    after = post(client, "/check", symptoms="fever, cough", severity="moderate", answer_no="chills").get_data(as_text=True)
+    after = post(client, "/check", symptoms="fever, cough", severity="moderate", answer_no="chills").get_data(
+        as_text=True
+    )
     assert "Severity: <strong>moderate</strong>" in after
 
 
@@ -397,13 +413,15 @@ def test_invalid_severity_is_rejected_and_input_kept(client):
 
 # ---------- per-session ownership, expiry and privacy ----------
 def make_app(trained, tmp_path, **config):
-    return create_app({
-        "TESTING": True,
-        "MODEL_PATH": str(trained["model_path"]),
-        "METRICS_PATH": str(trained["metrics_path"]),
-        "DB_PATH": str(tmp_path / "own.db"),
-        **config,
-    })
+    return create_app(
+        {
+            "TESTING": True,
+            "MODEL_PATH": str(trained["model_path"]),
+            "METRICS_PATH": str(trained["metrics_path"]),
+            "DB_PATH": str(tmp_path / "own.db"),
+            **config,
+        }
+    )
 
 
 def browser(app):
@@ -508,7 +526,9 @@ def test_delete_all_removes_only_my_rows_and_needs_confirmation(trained, tmp_pat
     assert "Tick the box to confirm" in page
     assert "Allergic Rhinitis" in a.get("/saved").get_data(as_text=True)
 
-    page = a.post("/saved/delete-all", data={"csrf_token": TOKEN, "confirm": "yes"}, follow_redirects=True).get_data(as_text=True)
+    page = a.post("/saved/delete-all", data={"csrf_token": TOKEN, "confirm": "yes"}, follow_redirects=True).get_data(
+        as_text=True
+    )
     assert "Deleted 2 saved results" in page
     assert "Nothing saved yet" in a.get("/saved").get_data(as_text=True)
     assert "Influenza" in b.get("/saved").get_data(as_text=True)  # b untouched
@@ -532,14 +552,17 @@ def test_home_form_has_the_optional_detail_fields(client):
 
 
 def test_fever_for_days_raises_the_level_and_the_page_says_why(client):
-    html = post(client, "/check", symptoms="fever, cough, body aches", severity="mild",
-                duration_value="4", duration_unit="days").get_data(as_text=True)
+    html = post(
+        client, "/check", symptoms="fever, cough, body aches", severity="mild", duration_value="4", duration_unit="days"
+    ).get_data(as_text=True)
     assert "Care level raised to see a doctor." in html
     assert "Raised because: fever for 4 days." in html
 
 
 def test_no_raised_notice_when_the_details_change_nothing(client):
-    html = post(client, "/check", symptoms="sneezing, runny nose", severity="mild", severity_score="2").get_data(as_text=True)
+    html = post(client, "/check", symptoms="sneezing, runny nose", severity="mild", severity_score="2").get_data(
+        as_text=True
+    )
     assert "Raised because" not in html
 
 
@@ -551,7 +574,13 @@ def test_sudden_severe_headache_shows_the_urgent_banner(client):
 
 @pytest.mark.parametrize(
     "field, value",
-    [("duration_value", "0"), ("duration_value", "abc"), ("severity_score", "11"), ("onset", "soonish"), ("duration_unit", "weeks")],
+    [
+        ("duration_value", "0"),
+        ("duration_value", "abc"),
+        ("severity_score", "11"),
+        ("onset", "soonish"),
+        ("duration_unit", "weeks"),
+    ],
 )
 def test_invalid_details_are_rejected_and_the_input_is_kept(client, field, value):
     extra = {field: value}
@@ -565,12 +594,26 @@ def test_invalid_details_are_rejected_and_the_input_is_kept(client, field, value
 
 
 def test_details_are_carried_into_follow_up_answers(client):
-    html = post(client, "/check", symptoms="fever, cough", duration_value="4", duration_unit="days",
-                onset="gradual", severity_score="6").get_data(as_text=True)
+    html = post(
+        client,
+        "/check",
+        symptoms="fever, cough",
+        duration_value="4",
+        duration_unit="days",
+        onset="gradual",
+        severity_score="6",
+    ).get_data(as_text=True)
     assert 'name="duration_value" value="4"' in html
     assert 'name="onset" value="gradual"' in html and 'name="severity_score" value="6"' in html
-    after = post(client, "/check", symptoms="fever, cough", severity="mild", duration_value="4", duration_unit="days",
-                 answer_no="chills").get_data(as_text=True)
+    after = post(
+        client,
+        "/check",
+        symptoms="fever, cough",
+        severity="mild",
+        duration_value="4",
+        duration_unit="days",
+        answer_no="chills",
+    ).get_data(as_text=True)
     assert "Raised because: fever for 4 days" in after  # still applied after an answer
 
 
@@ -620,18 +663,23 @@ def test_typo_is_offered_never_silently_corrected(client):
 
 
 def test_unconfirmed_typo_is_left_out_of_the_result(client):
-    html = post(client, "/check", symptoms="hedache, fever, chills", confirmed="yes", fix1="skip").get_data(as_text=True)
+    html = post(client, "/check", symptoms="hedache, fever, chills", confirmed="yes", fix1="skip").get_data(
+        as_text=True
+    )
     assert "Based on: fever, chills" in html and "headache" not in html.split("Based on:")[1].split("</p>")[0]
 
 
 def test_confirmed_typo_is_used(client):
-    html = post(client, "/check", symptoms="hedache, nausea, sensitivity to light", confirmed="yes",
-                fix1="hedache=>headache").get_data(as_text=True)
+    html = post(
+        client, "/check", symptoms="hedache, nausea, sensitivity to light", confirmed="yes", fix1="hedache=>headache"
+    ).get_data(as_text=True)
     assert "Based on: headache, nausea, sensitivity to light" in html and "Migraine" in html
 
 
 def test_a_forged_correction_is_ignored(client):
-    html = post(client, "/check", symptoms="hedache, fever", confirmed="yes", fix1="hedache=>chest pain").get_data(as_text=True)
+    html = post(client, "/check", symptoms="hedache, fever", confirmed="yes", fix1="hedache=>chest pain").get_data(
+        as_text=True
+    )
     assert "chest pain" not in html.split("Based on:")[1].split("</p>")[0]
 
 
@@ -641,14 +689,17 @@ def test_only_negations_gives_a_clear_error_not_a_crash(client):
 
 
 def test_edit_returns_to_the_form_with_the_text_and_details_kept(client):
-    html = post(client, "/edit", symptoms="no fever, chills", severity="moderate", duration_value="3").get_data(as_text=True)
+    html = post(client, "/edit", symptoms="no fever, chills", severity="moderate", duration_value="3").get_data(
+        as_text=True
+    )
     assert ">no fever, chills</textarea>" in html
     assert 'value="3"' in html
 
 
 def test_details_survive_the_confirm_step(client):
-    html = post(client, "/check", symptoms="no chills, fever, cough", severity="mild", duration_value="4",
-                duration_unit="days").get_data(as_text=True)
+    html = post(
+        client, "/check", symptoms="no chills, fever, cough", severity="mild", duration_value="4", duration_unit="days"
+    ).get_data(as_text=True)
     assert 'name="duration_value" value="4"' in html and 'name="severity" value="mild"' in html
 
 
@@ -659,7 +710,9 @@ def test_confirm_step_requires_csrf_and_rejects_script_text(client):
 
 
 def test_negating_a_red_flag_symptom_cannot_hide_a_red_flag_the_user_also_entered(client):
-    html = post(client, "/check", symptoms="chest pain, shortness of breath, no chest pain", confirmed="yes").get_data(as_text=True)
+    html = post(client, "/check", symptoms="chest pain, shortness of breath, no chest pain", confirmed="yes").get_data(
+        as_text=True
+    )
     assert 'class="urgent" role="alert"' in html  # still treated as present
 
 
@@ -673,16 +726,22 @@ def test_home_form_offers_an_age_group_that_can_be_skipped(client):
 
 
 def test_infant_result_raises_the_level_lists_why_and_hides_unlikely_conditions(client):
-    html = post(client, "/check", symptoms="headache, dizziness, fatigue", severity="mild", age_band="under 1").get_data(as_text=True)
+    html = post(
+        client, "/check", symptoms="headache, dizziness, fatigue", severity="mild", age_band="under 1"
+    ).get_data(as_text=True)
     assert "Raised because: any symptom in a baby under 1" in html
-    assert "Not shown for this age group" in html and "Hypertension" in html.split("Not shown for this age group")[1][:200]
+    assert (
+        "Not shown for this age group" in html and "Hypertension" in html.split("Not shown for this age group")[1][:200]
+    )
     assert "The other scores are unchanged" in html
 
 
 def test_age_group_is_carried_through_the_confirm_step_and_follow_ups(client):
     confirm = post(client, "/check", symptoms="no chills, cough", age_band="65+").get_data(as_text=True)
     assert 'name="age_band" value="65+"' in confirm
-    html = post(client, "/check", symptoms="no chills, fever, cough", confirmed="yes", age_band="65+", severity="mild").get_data(as_text=True)
+    html = post(
+        client, "/check", symptoms="no chills, fever, cough", confirmed="yes", age_band="65+", severity="mild"
+    ).get_data(as_text=True)
     assert "Raised because: any symptom at age 65 or over" in html
     assert 'name="age_band" value="65+"' in html  # still there for the next follow-up answer
 
@@ -756,7 +815,9 @@ def test_expired_entries_leave_the_diary(trained, tmp_path):
     old = (datetime.now(timezone.utc) - timedelta(days=31)).isoformat(timespec="seconds")
     with sqlite3.connect(tmp_path / "own.db") as conn:
         conn.execute("UPDATE saved_results SET created_at = ?", (old,))
-    assert c.get("/diary/timeline?name=Old flu").status_code == 404 and "No episodes yet" in c.get("/diary").get_data(as_text=True)
+    assert c.get("/diary/timeline?name=Old flu").status_code == 404 and "No episodes yet" in c.get("/diary").get_data(
+        as_text=True
+    )
 
 
 def test_delete_all_removes_my_episodes_only(trained, tmp_path):
@@ -809,7 +870,10 @@ def test_fhir_export_downloads_a_valid_bundle_for_my_result(client):
     response = client.get(f"{detail_url}/export.fhir.json")
     assert response.status_code == 200
     assert response.mimetype == "application/fhir+json"
-    assert "healthtrack-result-" in response.headers["Content-Disposition"] and "attachment" in response.headers["Content-Disposition"]
+    assert (
+        "healthtrack-result-" in response.headers["Content-Disposition"]
+        and "attachment" in response.headers["Content-Disposition"]
+    )
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     bundle = response.get_json(force=True)
     assert validate_bundle(bundle) == []

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 
 import joblib
 import numpy as np
@@ -52,7 +52,11 @@ class SymptomModel:
     """A trained estimator plus the symptom vocabulary it was trained on."""
 
     def __init__(
-        self, estimator, symptoms: list[str], temperature: float = 1.0, unusual_threshold: float | None = None,
+        self,
+        estimator,
+        symptoms: list[str],
+        temperature: float = 1.0,
+        unusual_threshold: float | None = None,
         version: str = "unversioned",
     ):
         self._estimator = estimator
@@ -182,16 +186,26 @@ class SymptomModel:
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        joblib.dump({
-            "estimator": self._estimator, "symptoms": self.symptoms,
-            "temperature": self.temperature, "unusual_threshold": self.unusual_threshold,
-            "version": self.version,
-        }, path)
+        joblib.dump(
+            {
+                "estimator": self._estimator,
+                "symptoms": self.symptoms,
+                "temperature": self.temperature,
+                "unusual_threshold": self.unusual_threshold,
+                "version": self.version,
+            },
+            path,
+        )
 
     @classmethod
-    def load(cls, path: Path) -> "SymptomModel":
+    def load(cls, path: Path) -> SymptomModel:
         payload = joblib.load(path)
         if "temperature" not in payload or "version" not in payload:
             raise StaleModelError(f"{path} was saved by an older version of this app; retrain it.")
-        return cls(payload["estimator"], payload["symptoms"], payload["temperature"], payload["unusual_threshold"],
-                   payload["version"])
+        return cls(
+            payload["estimator"],
+            payload["symptoms"],
+            payload["temperature"],
+            payload["unusual_threshold"],
+            payload["version"],
+        )

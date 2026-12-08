@@ -120,7 +120,9 @@ def calibrate_and_guard(
     classes = fitted.classes_
     degraded_train = drop_symptoms(x_train, np.random.default_rng(RANDOM_SEED + 1), DROP_PROBABILITY)
     fitted_t = fit_temperature(
-        out_of_fold_probabilities(lambda: candidate_estimators()[name], x_train, y_train, degraded_train), y_train, classes
+        out_of_fold_probabilities(lambda: candidate_estimators()[name], x_train, y_train, degraded_train),
+        y_train,
+        classes,
     )
 
     scenarios = {"partial_reporting": x_partial, "full_reporting": x_test}
@@ -134,7 +136,8 @@ def calibrate_and_guard(
     # Keep whichever has the lower log loss on partial reporting, how the app is used.
     selected = (
         "calibrated"
-        if scores["partial_reporting"]["calibrated"]["log_loss"] < scores["partial_reporting"]["uncalibrated"]["log_loss"]
+        if scores["partial_reporting"]["calibrated"]["log_loss"]
+        < scores["partial_reporting"]["uncalibrated"]["log_loss"]
         else "uncalibrated"
     )
     temperature = fitted_t if selected == "calibrated" else 1.0

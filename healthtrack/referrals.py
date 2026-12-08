@@ -132,9 +132,7 @@ def _advice(specialist: Specialist, urgency: str) -> str:
     return f"Rest and keep an eye on it. If it lasts more than a few days or gets worse, see a GP, who can refer you to {who}."
 
 
-def recommend(
-    condition: str, symptoms: list[str], selected_severity: str | None, urgent: bool = False
-) -> Referral:
+def recommend(condition: str, symptoms: list[str], selected_severity: str | None, urgent: bool = False) -> Referral:
     """Who to see for `condition`, and how soon, given severity and any red-flag alert."""
     specialist = CONDITION_SPECIALISTS.get(condition, GP)
     severity, severity_from = effective_severity(selected_severity, symptoms)
@@ -145,8 +143,9 @@ def recommend(
         other = SYMPTOM_SPECIALISTS.get(symptom)
         if other and other != specialist and other not in (s for _, s in also):
             also.append((symptom, other))
-    return Referral(condition, specialist, severity, severity_from, urgency, _advice(specialist, urgency),
-                    also[:MAX_ALSO_RELEVANT])
+    return Referral(
+        condition, specialist, severity, severity_from, urgency, _advice(specialist, urgency), also[:MAX_ALSO_RELEVANT]
+    )
 
 
 def raise_urgency(referral: Referral, level: str) -> Referral:

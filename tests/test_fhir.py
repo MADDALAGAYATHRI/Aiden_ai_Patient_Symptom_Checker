@@ -7,8 +7,13 @@ from healthtrack.fhir import NOTICE_TEXT, to_fhir_bundle, validate_bundle
 from healthtrack.ml.model import Prediction
 from healthtrack.storage import SavedResult
 
-RESULT = SavedResult(7, "2026-12-01T10:00:00+00:00", ["fever", "chills", "body aches"],
-                     [Prediction("Influenza", 0.9), Prediction("COVID-19", 0.06)], "Flu December")
+RESULT = SavedResult(
+    7,
+    "2026-12-01T10:00:00+00:00",
+    ["fever", "chills", "body aches"],
+    [Prediction("Influenza", 0.9), Prediction("COVID-19", 0.06)],
+    "Flu December",
+)
 
 
 @pytest.fixture
@@ -53,13 +58,17 @@ def test_no_clinical_codes_are_invented_and_no_identity_is_included(bundle):
         assert invented not in text.lower()
     assert '"resourceType": "Patient"' not in text
     assert all("coding" not in r["code"] for r in resources(bundle, "Observation") + resources(bundle, "Condition"))
-    assert all(r["subject"] == {"display": "Anonymous (this app stores no patient identity)"}
-               for r in resources(bundle, "Observation") + resources(bundle, "Condition"))
+    assert all(
+        r["subject"] == {"display": "Anonymous (this app stores no patient identity)"}
+        for r in resources(bundle, "Observation") + resources(bundle, "Condition")
+    )
     assert "Flu December" not in text  # the episode name is not exported here
 
 
 def test_bundle_and_every_resource_are_labelled_illustrative(bundle):
-    tags = [bundle["meta"]["tag"][0]] + [r["meta"]["tag"][0] for r in resources(bundle, "Observation") + resources(bundle, "Condition")]
+    tags = [bundle["meta"]["tag"][0]] + [
+        r["meta"]["tag"][0] for r in resources(bundle, "Observation") + resources(bundle, "Condition")
+    ]
     assert all(t["code"] == "illustrative" and t["display"] == NOTICE_TEXT for t in tags)
     assert "not a validated FHIR profile" in NOTICE_TEXT
 
@@ -96,9 +105,15 @@ def broken(bundle, mutate):
         (lambda b: b["entry"][0]["resource"].pop("subject"), "subject is required"),
         (lambda b: b["entry"][0]["resource"].update(valueBoolean=False), "valueBoolean must be true"),
         (lambda b: b["entry"][0]["resource"].update(code={}), "code.text is required"),
-        (lambda b: b["entry"][3]["resource"]["verificationStatus"]["coding"][0].update(code="confirmed"), "never confirmed"),
+        (
+            lambda b: b["entry"][3]["resource"]["verificationStatus"]["coding"][0].update(code="confirmed"),
+            "never confirmed",
+        ),
         (lambda b: b["entry"][3]["resource"].update(note=[{"text": "probably this"}]), "not a probability of illness"),
-        (lambda b: b["entry"][3]["resource"]["evidence"][0]["detail"].append({"reference": "urn:uuid:nope"}), "matches no Observation"),
+        (
+            lambda b: b["entry"][3]["resource"]["evidence"][0]["detail"].append({"reference": "urn:uuid:nope"}),
+            "matches no Observation",
+        ),
         (lambda b: b["entry"][0]["resource"]["meta"].update(tag=[]), "missing the illustrative notice tag"),
         (lambda b: b["entry"][0]["resource"].update(resourceType="Patient"), "resourceType must be one of"),
     ],
@@ -110,12 +125,20 @@ def test_validation_catches_each_kind_of_problem(bundle, mutate, expected):
 def test_validation_rejects_non_objects_and_bundles_without_observations(bundle):
     assert validate_bundle("nope") == ["bundle must be an object"]
     only_conditions = {**bundle, "entry": [e for e in bundle["entry"] if e["resource"]["resourceType"] == "Condition"]}
-    assert any("references" in p or "matches no Observation" in p or "at least one Observation" in p
-               for p in validate_bundle(only_conditions))
+    assert any(
+        "references" in p or "matches no Observation" in p or "at least one Observation" in p
+        for p in validate_bundle(only_conditions)
+    )
 
 
 # ---------- escaping ----------
-EVIL = ['"; DROP TABLE x;--', "</script><img src=x onerror=alert(1)>", '{"resourceType": "Patient"}', "line\nbreak\ttab", "  \u0000"]
+EVIL = [
+    '"; DROP TABLE x;--',
+    "</script><img src=x onerror=alert(1)>",
+    '{"resourceType": "Patient"}',
+    "line\nbreak\ttab",
+    "  \u0000",
+]
 
 
 def test_hostile_text_stays_data_and_the_file_is_valid_json():
@@ -124,6 +147,9 @@ def test_hostile_text_stays_data_and_the_file_is_valid_json():
     parsed = json.loads(text)  # valid JSON: quotes and control characters were escaped
     assert [o["code"]["text"] for o in resources(parsed, "Observation")] == EVIL
     assert resources(parsed, "Condition")[0]["code"]["text"] == EVIL[1]
-    assert {e["resource"]["resourceType"] for e in parsed["entry"]} == {"Observation", "Condition"}  # no injected Patient
+    assert {e["resource"]["resourceType"] for e in parsed["entry"]} == {
+        "Observation",
+        "Condition",
+    }  # no injected Patient
     assert validate_bundle(parsed) == []
     assert "\n" not in json.dumps(to_fhir_bundle(evil))  # compact form has no raw newline from the data

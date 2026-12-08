@@ -59,7 +59,8 @@ class CheckResult:
         """What the red banner lists: red-flag rules, plus context rules that reach emergency."""
         extra = [
             f"{e.reason[0].upper()}{e.reason[1:]} needs urgent medical assessment."
-            for e in self.escalations if e.level == "emergency"
+            for e in self.escalations
+            if e.level == "emergency"
         ]
         return [alert.message for alert in self.alerts] + extra
 
@@ -77,7 +78,10 @@ def rule_level(symptoms: list[str], severity: str | None, context: CaseContext) 
     symptom) and the duration/onset/score/age rules. It needs no model and can only rise as symptoms
     or details are added, because every rule is a "these are all present" test and the level is a max."""
     alerts = check_red_flags(symptoms)
-    levels = [base_urgency(severity, symptoms, bool(alerts)), *(e.level for e in check_context_rules(symptoms, context))]
+    levels = [
+        base_urgency(severity, symptoms, bool(alerts)),
+        *(e.level for e in check_context_rules(symptoms, context)),
+    ]
     return max(levels, key=URGENCY_ORDER.index)
 
 

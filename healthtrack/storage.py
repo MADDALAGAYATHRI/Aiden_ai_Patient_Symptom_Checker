@@ -84,7 +84,11 @@ class ResultStore:
         return conn
 
     def save(
-        self, owner: str, symptoms: list[str], predictions: list[Prediction], episode: str | None = None,
+        self,
+        owner: str,
+        symptoms: list[str],
+        predictions: list[Prediction],
+        episode: str | None = None,
         model_version: str | None = None,
     ) -> int:
         payload = json.dumps([{"condition": p.condition, "confidence": p.confidence} for p in predictions])
@@ -119,16 +123,12 @@ class ResultStore:
 
     def get(self, owner: str, result_id: int) -> SavedResult | None:
         with closing(self._connect()) as conn:
-            row = conn.execute(
-                "SELECT * FROM saved_results WHERE id = ? AND owner = ?", (result_id, owner)
-            ).fetchone()
+            row = conn.execute("SELECT * FROM saved_results WHERE id = ? AND owner = ?", (result_id, owner)).fetchone()
         return self._to_result(row) if row else None
 
     def delete(self, owner: str, result_id: int) -> bool:
         with closing(self._connect()) as conn, conn:
-            return conn.execute(
-                "DELETE FROM saved_results WHERE id = ? AND owner = ?", (result_id, owner)
-            ).rowcount > 0
+            return conn.execute("DELETE FROM saved_results WHERE id = ? AND owner = ?", (result_id, owner)).rowcount > 0
 
     def delete_all(self, owner: str) -> int:
         """Remove every row of one owner; returns how many were deleted."""

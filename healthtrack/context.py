@@ -49,8 +49,7 @@ class CaseContext:
     @property
     def is_empty(self) -> bool:
         return (
-            self.duration_value is None and self.onset is None
-            and self.severity_score is None and self.age_band is None
+            self.duration_value is None and self.onset is None and self.severity_score is None and self.age_band is None
         )
 
 
@@ -82,7 +81,9 @@ def parse_context(values: Mapping[str, object]) -> CaseContext:
         if unit not in DURATION_UNITS:
             raise SymptomInputError("Choose hours or days for how long you have had the symptoms.")
         value = _whole_number(
-            raw_value, 1, MAX_HOURS if unit == "hours" else MAX_DAYS,
+            raw_value,
+            1,
+            MAX_HOURS if unit == "hours" else MAX_DAYS,
             f"How long must be a whole number of {unit}, between 1 and {MAX_HOURS if unit == 'hours' else MAX_DAYS}.",
         )
     else:

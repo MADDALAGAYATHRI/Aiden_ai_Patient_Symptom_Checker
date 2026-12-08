@@ -62,8 +62,9 @@ def build_timeline(results: list[SavedResult]) -> Timeline:
         date, _, rest = result.created_at.partition("T")
         top = result.predictions[0] if result.predictions else None
         day = days.setdefault(date, Day(date))
-        day.entries.append(Entry(result.id, rest[:5], result.symptoms, top.condition if top else None,
-                                 top.confidence if top else None))
+        day.entries.append(
+            Entry(result.id, rest[:5], result.symptoms, top.condition if top else None, top.confidence if top else None)
+        )
         day.symptoms.extend(s for s in result.symptoms if s not in day.symptoms)
 
     ordered = list(days.values())

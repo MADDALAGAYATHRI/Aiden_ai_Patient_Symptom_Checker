@@ -47,7 +47,10 @@ class Outcome:
 
 def load_vignettes(path: Path = DEFAULT_PATH) -> list[Vignette]:
     rows = json.loads(Path(path).read_text(encoding="utf-8"))["vignettes"]
-    vignettes = [Vignette(r["id"], r["symptoms"], r.get("severity"), r["expected"], r.get("note", ""), r.get("context")) for r in rows]
+    vignettes = [
+        Vignette(r["id"], r["symptoms"], r.get("severity"), r["expected"], r.get("note", ""), r.get("context"))
+        for r in rows
+    ]
     for v in vignettes:
         if v.expected not in LEVELS:
             raise ValueError(f"{v.id}: expected must be one of {LEVELS}, got {v.expected!r}")
@@ -57,9 +60,12 @@ def load_vignettes(path: Path = DEFAULT_PATH) -> list[Vignette]:
 def evaluate(vignettes: list[Vignette], model: SymptomModel) -> list[Outcome]:
     """Predicted level for each vignette, from the real service layer."""
     return [
-        Outcome(v, URGENCY_LABELS[
-            run_check(v.symptoms, model, severity=v.severity, context=parse_context(v.context or {})).urgency
-        ])
+        Outcome(
+            v,
+            URGENCY_LABELS[
+                run_check(v.symptoms, model, severity=v.severity, context=parse_context(v.context or {})).urgency
+            ],
+        )
         for v in vignettes
     ]
 

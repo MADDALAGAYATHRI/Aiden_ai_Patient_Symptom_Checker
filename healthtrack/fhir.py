@@ -44,33 +44,59 @@ def to_fhir_bundle(result: SavedResult) -> dict:
     observation_urls = [_url(result, "observation", i) for i in range(len(result.symptoms))]
     entries = []
     for url, symptom in zip(observation_urls, result.symptoms):
-        entries.append({"fullUrl": url, "resource": {
-            "resourceType": "Observation",
-            "id": url.removeprefix("urn:uuid:"),
-            "meta": _notice_tag(),
-            "status": "preliminary",
-            "category": [{"coding": [{
-                "system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "survey"}]}],
-            "code": {"text": symptom},
-            "subject": ANONYMOUS,
-            "effectiveDateTime": result.created_at,
-            "valueBoolean": True,
-        }})
+        entries.append(
+            {
+                "fullUrl": url,
+                "resource": {
+                    "resourceType": "Observation",
+                    "id": url.removeprefix("urn:uuid:"),
+                    "meta": _notice_tag(),
+                    "status": "preliminary",
+                    "category": [
+                        {
+                            "coding": [
+                                {
+                                    "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                                    "code": "survey",
+                                }
+                            ]
+                        }
+                    ],
+                    "code": {"text": symptom},
+                    "subject": ANONYMOUS,
+                    "effectiveDateTime": result.created_at,
+                    "valueBoolean": True,
+                },
+            }
+        )
     for i, prediction in enumerate(result.predictions):
         url = _url(result, "condition", i)
-        entries.append({"fullUrl": url, "resource": {
-            "resourceType": "Condition",
-            "id": url.removeprefix("urn:uuid:"),
-            "meta": _notice_tag(),
-            "verificationStatus": {"coding": [{
-                "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
-                "code": "unconfirmed", "display": "Unconfirmed"}]},
-            "code": {"text": prediction.condition},
-            "subject": ANONYMOUS,
-            "recordedDate": result.created_at,
-            "evidence": [{"detail": [{"reference": obs} for obs in observation_urls]}] if observation_urls else [],
-            "note": [{"text": SCORE_NOTE.format(score=prediction.confidence)}],
-        }})
+        entries.append(
+            {
+                "fullUrl": url,
+                "resource": {
+                    "resourceType": "Condition",
+                    "id": url.removeprefix("urn:uuid:"),
+                    "meta": _notice_tag(),
+                    "verificationStatus": {
+                        "coding": [
+                            {
+                                "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+                                "code": "unconfirmed",
+                                "display": "Unconfirmed",
+                            }
+                        ]
+                    },
+                    "code": {"text": prediction.condition},
+                    "subject": ANONYMOUS,
+                    "recordedDate": result.created_at,
+                    "evidence": [{"detail": [{"reference": obs} for obs in observation_urls]}]
+                    if observation_urls
+                    else [],
+                    "note": [{"text": SCORE_NOTE.format(score=prediction.confidence)}],
+                },
+            }
+        )
     return {
         "resourceType": "Bundle",
         "id": f"healthtrack-{result.id}",
@@ -127,7 +153,9 @@ def validate_bundle(bundle: object) -> list[str]:
                 problems.append(f"{where}: Observation valueBoolean must be true")
             if not isinstance(resource.get("effectiveDateTime"), str):
                 problems.append(f"{where}: effectiveDateTime is required")
-            if not any(c.get("code") == "survey" for cat in resource.get("category", []) for c in cat.get("coding", [])):
+            if not any(
+                c.get("code") == "survey" for cat in resource.get("category", []) for c in cat.get("coding", [])
+            ):
                 problems.append(f'{where}: category must include "survey"')
         else:
             codes = [c.get("code") for c in resource.get("verificationStatus", {}).get("coding", [])]
@@ -140,7 +168,9 @@ def validate_bundle(bundle: object) -> list[str]:
             for evidence in resource.get("evidence", []):
                 for detail in evidence.get("detail", []):
                     if detail.get("reference") not in observation_urls:
-                        problems.append(f"{where}: evidence reference {detail.get('reference')!r} matches no Observation")
+                        problems.append(
+                            f"{where}: evidence reference {detail.get('reference')!r} matches no Observation"
+                        )
     if not observation_urls:
         problems.append("at least one Observation is required")
     return problems
@@ -157,4 +187,6 @@ def _text(code: object) -> bool:
 
 def _has_notice(resource: object) -> bool:
     tags = resource.get("meta", {}).get("tag", []) if isinstance(resource, dict) else []
-    return any(isinstance(t, dict) and t.get("system") == NOTICE_SYSTEM and t.get("code") == "illustrative" for t in tags)
+    return any(
+        isinstance(t, dict) and t.get("system") == NOTICE_SYSTEM and t.get("code") == "illustrative" for t in tags
+    )

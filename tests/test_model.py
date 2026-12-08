@@ -108,7 +108,7 @@ def test_low_confidence_raises_no_prediction(model):
             return np.full((1, 8), 1 / 8)
 
     flat = SymptomModel(Flat(), ["fever"])
-    assert 1 / 8 < MIN_TOP_CONFIDENCE
+    assert MIN_TOP_CONFIDENCE > 1 / 8
     with pytest.raises(NoPredictionError):
         flat.predict(["fever"])
 

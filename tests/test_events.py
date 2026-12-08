@@ -2,7 +2,6 @@ import json
 import logging
 import re
 import sqlite3
-from datetime import timedelta
 
 import pytest
 
@@ -24,13 +23,29 @@ def events(caplog):
 # ---------- the logging helper ----------
 def test_safe_values_pass_through_and_each_event_is_one_json_line(caplog):
     caplog.set_level(logging.INFO, LOGGER)
-    record = log_event("check_completed", outcome="ok", symptom_count=3, has_context=True, rule_ids=["chest-pain-breathless"], score=0.5)
-    assert record == {"event": "check_completed", "outcome": "ok", "symptom_count": 3, "has_context": True,
-                      "rule_ids": ["chest-pain-breathless"], "score": 0.5}
+    record = log_event(
+        "check_completed",
+        outcome="ok",
+        symptom_count=3,
+        has_context=True,
+        rule_ids=["chest-pain-breathless"],
+        score=0.5,
+    )
+    assert record == {
+        "event": "check_completed",
+        "outcome": "ok",
+        "symptom_count": 3,
+        "has_context": True,
+        "rule_ids": ["chest-pain-breathless"],
+        "score": 0.5,
+    }
     assert events(caplog) == [record]
 
 
-@pytest.mark.parametrize("unsafe", ["fever, cough", "I have a headache", "Fever", "x" * 41, "a b", "<script>", "naïve", "", "=SUM(1)", {"a": 1}, b"x"])
+@pytest.mark.parametrize(
+    "unsafe",
+    ["fever, cough", "I have a headache", "Fever", "x" * 41, "a b", "<script>", "naïve", "", "=SUM(1)", {"a": 1}, b"x"],
+)
 def test_anything_that_is_not_a_short_identifier_is_redacted(unsafe, caplog):
     caplog.set_level(logging.INFO, LOGGER)
     record = log_event("check_completed", note=unsafe)
@@ -60,7 +75,9 @@ class Hostile:
 
 def test_logging_never_raises_even_for_values_that_cannot_be_serialised(caplog):
     caplog.set_level(logging.INFO, LOGGER)
-    record = log_event("check_completed", outcome="ok", weird=Hostile(), nested=[Hostile(), "fine-token"], nan=float("nan"))
+    record = log_event(
+        "check_completed", outcome="ok", weird=Hostile(), nested=[Hostile(), "fine-token"], nan=float("nan")
+    )
     assert record["weird"] == REDACTED and record["nested"] == [REDACTED, "fine-token"]
     assert set(record["redacted_fields"]) == {"weird", "nested"}
     assert events(caplog)[0]["outcome"] == "ok"
@@ -79,8 +96,15 @@ def test_describe_check_has_counts_and_codes_but_no_symptom_names(model):
 # ---------- events from the app: a distinctive input must never appear ----------
 @pytest.fixture
 def web(trained, tmp_path):
-    app = create_app({"TESTING": True, "MODEL_PATH": str(trained["model_path"]), "METRICS_PATH": str(trained["metrics_path"]),
-                      "DB_PATH": str(tmp_path / "ev.db"), "LLM_EXPLAINER": None})
+    app = create_app(
+        {
+            "TESTING": True,
+            "MODEL_PATH": str(trained["model_path"]),
+            "METRICS_PATH": str(trained["metrics_path"]),
+            "DB_PATH": str(tmp_path / "ev.db"),
+            "LLM_EXPLAINER": None,
+        }
+    )
     c = app.test_client()
     with c.session_transaction() as s:
         s["csrf"] = TOKEN
@@ -95,7 +119,12 @@ def test_a_normal_check_logs_counts_and_codes_only(web, caplog):
     caplog.set_level(logging.INFO, LOGGER)
     post(web, "/check", symptoms="fever, body aches, chills", severity="mild")
     [done] = [e for e in events(caplog) if e["event"] == "check_completed"]
-    assert done["outcome"] == "ok" and done["symptom_count"] == 3 and done["source"] == "web" and done["care_level"] == "watch"
+    assert (
+        done["outcome"] == "ok"
+        and done["symptom_count"] == 3
+        and done["source"] == "web"
+        and done["care_level"] == "watch"
+    )
     logged = "".join(r.getMessage() for r in caplog.records)
     for text in ("fever", "body aches", "chills", "Influenza"):
         assert text.lower() not in logged.lower()
@@ -148,7 +177,11 @@ def test_save_delete_all_and_api_are_logged(web, caplog):
     web.post("/api/predict", json={"symptoms": 5})
     got = events(caplog)
     saved = next(e for e in got if e["event"] == "result_saved")
-    assert saved["has_episode"] is True and saved["symptom_count"] == 3 and saved["model_version"].startswith("multinomialnb-")
+    assert (
+        saved["has_episode"] is True
+        and saved["symptom_count"] == 3
+        and saved["model_version"].startswith("multinomialnb-")
+    )
     assert {"event": "data_deleted", "count": 1} in got
     assert [e["status"] for e in got if e["event"] == "api_predict"] == [200, 422, 400]
     assert all(e["source"] == "api" for e in got if e["event"] == "check_completed" and e.get("source") == "api")
@@ -189,7 +222,9 @@ def test_a_model_file_without_a_version_is_retrained(model, tmp_path):
     import joblib
 
     path = tmp_path / "noversion.joblib"
-    joblib.dump({"estimator": model._estimator, "symptoms": model.symptoms, "temperature": 1.0, "unusual_threshold": None}, path)
+    joblib.dump(
+        {"estimator": model._estimator, "symptoms": model.symptoms, "temperature": 1.0, "unusual_threshold": None}, path
+    )
     assert ensure_model(path, tmp_path / "metrics.json").version.startswith("multinomialnb-")
 
 
@@ -207,10 +242,14 @@ def test_saved_results_carry_the_model_version(web):
 def test_migration_adds_the_model_version_column_and_keeps_old_rows(tmp_path):
     path = tmp_path / "old.db"
     with sqlite3.connect(path) as conn:
-        conn.execute("CREATE TABLE saved_results (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, "
-                     "symptoms TEXT NOT NULL, predictions TEXT NOT NULL, owner TEXT, episode TEXT)")
-        conn.execute("INSERT INTO saved_results (created_at, symptoms, predictions, owner) VALUES "
-                     "('2026-12-01T10:00:00+00:00', '[\"fever\"]', '[{\"condition\": \"Influenza\", \"confidence\": 0.9}]', 'o')")
+        conn.execute(
+            "CREATE TABLE saved_results (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, "
+            "symptoms TEXT NOT NULL, predictions TEXT NOT NULL, owner TEXT, episode TEXT)"
+        )
+        conn.execute(
+            "INSERT INTO saved_results (created_at, symptoms, predictions, owner) VALUES "
+            "('2026-12-01T10:00:00+00:00', '[\"fever\"]', '[{\"condition\": \"Influenza\", \"confidence\": 0.9}]', 'o')"
+        )
     store = ResultStore(path)
     [old] = store.list("o")
     assert old.model_version is None

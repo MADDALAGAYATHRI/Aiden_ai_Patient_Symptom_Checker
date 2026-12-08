@@ -16,10 +16,20 @@ from collections.abc import Mapping
 
 logger = logging.getLogger("healthtrack.events")
 
-EVENTS = frozenset({
-    "model_loaded", "check_completed", "red_flag_triggered", "no_prediction", "confirm_shown",
-    "result_saved", "data_deleted", "api_predict", "followup_answered", "ai_summary",
-})
+EVENTS = frozenset(
+    {
+        "model_loaded",
+        "check_completed",
+        "red_flag_triggered",
+        "no_prediction",
+        "confirm_shown",
+        "result_saved",
+        "data_deleted",
+        "api_predict",
+        "followup_answered",
+        "ai_summary",
+    }
+)
 _TOKEN = re.compile(r"^[a-z0-9][a-z0-9_.:-]{0,39}$")
 REDACTED = "<redacted>"
 
@@ -76,7 +86,9 @@ def log_check(result, source: str, **extra: object) -> None:
     """The events for one completed check: a summary, plus red-flag and no-prediction events when they apply."""
     log_event("check_completed", source=source, **describe_check(result), **extra)
     if result.alerts:
-        log_event("red_flag_triggered", source=source, rule_ids=[a.id for a in result.alerts], care_level=result.urgency)
+        log_event(
+            "red_flag_triggered", source=source, rule_ids=[a.id for a in result.alerts], care_level=result.urgency
+        )
     if not result.ok:
         log_event("no_prediction", source=source, reason=result.reason or "unknown", care_level=result.urgency)
 

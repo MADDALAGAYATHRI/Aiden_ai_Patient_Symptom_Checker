@@ -25,8 +25,15 @@ from healthtrack.service import rule_level, run_check  # noqa: E402
 from healthtrack.storage import SavedResult  # noqa: E402
 from healthtrack.symptoms import SymptomInputError, normalize, parse_symptoms, split_input  # noqa: E402
 
-FAST = settings(max_examples=150, deadline=None, suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture])
-THOROUGH = settings(max_examples=400, deadline=None, derandomize=True, suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture])
+FAST = settings(
+    max_examples=150, deadline=None, suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture]
+)
+THOROUGH = settings(
+    max_examples=400,
+    deadline=None,
+    derandomize=True,
+    suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture],
+)
 rank = URGENCY_ORDER.index
 
 # Anything a user (or an attacker) could type: any unicode, control characters, very long text.
@@ -70,8 +77,14 @@ def test_parse_symptoms_partitions_terms_into_known_and_unknown(text, model):
 
 
 @FAST
-@given(st.dictionaries(st.sampled_from(["duration_value", "duration_unit", "onset", "severity_score", "age_band", "x"]),
-                       st.one_of(st.none(), st.text(max_size=20), st.integers(-10, 10**6), st.booleans(), st.lists(st.integers(), max_size=2))))
+@given(
+    st.dictionaries(
+        st.sampled_from(["duration_value", "duration_unit", "onset", "severity_score", "age_band", "x"]),
+        st.one_of(
+            st.none(), st.text(max_size=20), st.integers(-10, 10**6), st.booleans(), st.lists(st.integers(), max_size=2)
+        ),
+    )
+)
 def test_parse_context_only_ever_raises_symptom_input_error(values):
     try:
         context = parse_context(values)
@@ -102,11 +115,16 @@ def test_csv_safe_output_never_starts_with_a_formula_character(text):
 
 # ---------- care level never decreases as inputs are added ----------
 severities = st.sampled_from([None, "mild", "moderate", "severe"])
-contexts = st.fixed_dictionaries({}, optional={
-    "onset": st.sampled_from(["", "sudden", "gradual"]), "severity_score": st.integers(1, 10),
-    "duration_value": st.integers(1, 40), "duration_unit": st.sampled_from(["hours", "days"]),
-    "age_band": st.sampled_from(["", *AGE_BANDS]),
-})
+contexts = st.fixed_dictionaries(
+    {},
+    optional={
+        "onset": st.sampled_from(["", "sudden", "gradual"]),
+        "severity_score": st.integers(1, 10),
+        "duration_value": st.integers(1, 40),
+        "duration_unit": st.sampled_from(["hours", "days"]),
+        "age_band": st.sampled_from(["", *AGE_BANDS]),
+    },
+)
 
 
 def symptom_sets(model, max_size=7):
@@ -119,7 +137,9 @@ def test_rule_level_never_decreases_when_symptoms_are_added(data, severity, deta
     base = data.draw(symptom_sets(model))
     extra = data.draw(symptom_sets(model))
     context = parse_context(details)
-    assert rank(rule_level(list(dict.fromkeys(base + extra)), severity, context)) >= rank(rule_level(base, severity, context))
+    assert rank(rule_level(list(dict.fromkeys(base + extra)), severity, context)) >= rank(
+        rule_level(base, severity, context)
+    )
 
 
 @THOROUGH
@@ -128,7 +148,9 @@ def test_rule_level_never_decreases_when_details_are_added(data, severity, first
     symptoms = data.draw(symptom_sets(model))
     added = {k: v for k, v in second.items() if k not in first}  # only fields that were blank before
     merged = {**first, **added}
-    assert rank(rule_level(symptoms, severity, parse_context(merged))) >= rank(rule_level(symptoms, severity, parse_context(first)))
+    assert rank(rule_level(symptoms, severity, parse_context(merged))) >= rank(
+        rule_level(symptoms, severity, parse_context(first))
+    )
 
 
 @THOROUGH
@@ -143,7 +165,9 @@ def test_the_apps_care_level_follows_the_rules_whenever_a_condition_is_suggested
 
 @THOROUGH
 @given(data=st.data(), severity=severities, details=contexts)
-def test_a_case_that_could_not_be_assessed_is_never_less_urgent_than_the_rules_say_or_self_care(data, severity, details, model):
+def test_a_case_that_could_not_be_assessed_is_never_less_urgent_than_the_rules_say_or_self_care(
+    data, severity, details, model
+):
     symptoms = data.draw(symptom_sets(model, max_size=10))
     result = run_check(", ".join(symptoms), model, severity=severity, context=parse_context(details))
     assume(not result.ok)
@@ -168,7 +192,11 @@ def test_documented_exception_the_unusual_combination_guard_is_not_monotonic(mod
     larger = run_check("back pain, blurred vision, body aches, abdominal pain", model, severity="mild")
     assert not smaller.ok and "unusual" in smaller.message and smaller.urgency == "routine"
     assert larger.ok and larger.urgency == "watch"
-    assert rule_level(smaller.known, "mild", smaller.context) == rule_level(larger.known, "mild", larger.context) == "watch"
+    assert (
+        rule_level(smaller.known, "mild", smaller.context)
+        == rule_level(larger.known, "mild", larger.context)
+        == "watch"
+    )
 
 
 def test_regression_found_by_hypothesis_an_unusual_combination_keeps_the_severity_level(model):
@@ -177,7 +205,10 @@ def test_regression_found_by_hypothesis_an_unusual_combination_keeps_the_severit
     result = run_check("chest pain, nosebleed, itching, loss of smell", model)
     assert not result.ok and "unusual" in result.message
     assert result.urgency == "soon"
-    assert run_check("high fever, nosebleed, itching, loss of smell", model, severity="severe").urgency in ("soon", "emergency")
+    assert run_check("high fever, nosebleed, itching, loss of smell", model, severity="severe").urgency in (
+        "soon",
+        "emergency",
+    )
 
 
 @pytest.mark.parametrize("severity", [None, "mild", "moderate", "severe"])
@@ -207,8 +238,11 @@ safe_text = st.text(alphabet=string.ascii_letters + " -'", min_size=1, max_size=
 
 
 @FAST
-@given(st.lists(safe_text, min_size=1, max_size=6, unique=True), st.lists(safe_text, min_size=1, max_size=4, unique=True),
-       st.floats(0, 1))
+@given(
+    st.lists(safe_text, min_size=1, max_size=6, unique=True),
+    st.lists(safe_text, min_size=1, max_size=4, unique=True),
+    st.floats(0, 1),
+)
 def test_every_fhir_bundle_conforms_and_survives_a_json_round_trip(symptoms, conditions, score):
     result = SavedResult(1, "2026-12-01T10:00:00+00:00", symptoms, [Prediction(c, score) for c in conditions], None)
     bundle = to_fhir_bundle(result)

@@ -23,8 +23,10 @@ PAYLOAD = {"symptoms": ["fever", "cough"], "severity": "mild"}
 
 def _one(url: str, timeout: float) -> tuple[int, float]:
     request = urllib.request.Request(
-        url.rstrip("/") + "/api/predict", data=json.dumps(PAYLOAD).encode(),
-        headers={"Content-Type": "application/json"}, method="POST",
+        url.rstrip("/") + "/api/predict",
+        data=json.dumps(PAYLOAD).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
     )
     started = time.perf_counter()
     try:

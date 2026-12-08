@@ -44,21 +44,30 @@ def reliability_table(probabilities: np.ndarray, y: np.ndarray, classes: np.ndar
         low, high = i / bins, (i + 1) / bins
         in_bin = (confidence > low) & (confidence <= high) if i else (confidence <= high)
         count = int(in_bin.sum())
-        rows.append({
-            "low": round(low, 2), "high": round(high, 2), "count": count,
-            "mean_confidence": round(float(confidence[in_bin].mean()), 4) if count else None,
-            "accuracy": round(float(correct[in_bin].mean()), 4) if count else None,
-        })
+        rows.append(
+            {
+                "low": round(low, 2),
+                "high": round(high, 2),
+                "count": count,
+                "mean_confidence": round(float(confidence[in_bin].mean()), 4) if count else None,
+                "accuracy": round(float(correct[in_bin].mean()), 4) if count else None,
+            }
+        )
     return rows
 
 
-def expected_calibration_error(probabilities: np.ndarray, y: np.ndarray, classes: np.ndarray, bins: int = BINS) -> float:
+def expected_calibration_error(
+    probabilities: np.ndarray, y: np.ndarray, classes: np.ndarray, bins: int = BINS
+) -> float:
     """Top-label ECE: the count-weighted average gap between confidence and accuracy across bins."""
     total = len(y)
-    return float(sum(
-        row["count"] / total * abs(row["accuracy"] - row["mean_confidence"])
-        for row in reliability_table(probabilities, y, classes, bins) if row["count"]
-    ))
+    return float(
+        sum(
+            row["count"] / total * abs(row["accuracy"] - row["mean_confidence"])
+            for row in reliability_table(probabilities, y, classes, bins)
+            if row["count"]
+        )
+    )
 
 
 def calibration_scores(probabilities: np.ndarray, y: np.ndarray, classes: np.ndarray) -> dict[str, float]:
@@ -79,8 +88,7 @@ def best_fit_score(presence: np.ndarray, columns: list[int]) -> float:
 def best_fit_scores(presence: np.ndarray, rows: np.ndarray) -> np.ndarray:
     """best_fit_score for each 0/1 row with at least MIN_SYMPTOMS_FOR_UNUSUAL symptoms (others are skipped)."""
     scores = [
-        best_fit_score(presence, list(np.flatnonzero(row)))
-        for row in rows if row.sum() >= MIN_SYMPTOMS_FOR_UNUSUAL
+        best_fit_score(presence, list(np.flatnonzero(row))) for row in rows if row.sum() >= MIN_SYMPTOMS_FOR_UNUSUAL
     ]
     return np.array(scores)
 

@@ -32,4 +32,6 @@ def committed_metrics_are_never_modified():
 
     before = DEFAULT_METRICS_PATH.read_bytes()
     yield
-    assert DEFAULT_METRICS_PATH.read_bytes() == before, "a test overwrote models/metrics.json: pass metrics_path=tmp_path"
+    assert DEFAULT_METRICS_PATH.read_bytes() == before, (
+        "a test overwrote models/metrics.json: pass metrics_path=tmp_path"
+    )

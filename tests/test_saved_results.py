@@ -4,19 +4,36 @@ import io
 import pytest
 
 from healthtrack.ml.model import Prediction
-from healthtrack.saved_results import CSV_COLUMNS, MAX_QUERY_LENGTH, clean_query, csv_safe, filter_results, to_csv, to_records
+from healthtrack.saved_results import (
+    CSV_COLUMNS,
+    MAX_QUERY_LENGTH,
+    clean_query,
+    csv_safe,
+    filter_results,
+    to_csv,
+    to_records,
+)
 from healthtrack.storage import SavedResult
 
-FLU = SavedResult(1, "2026-12-01T10:00:00+00:00", ["fever", "chills"],
-                  [Prediction("Influenza", 0.9), Prediction("Common Cold", 0.06)])
-ALLERGY = SavedResult(2, "2026-12-01T11:00:00+00:00", ["sneezing", "itchy eyes"],
-                      [Prediction("Allergic Rhinitis", 0.97)])
+FLU = SavedResult(
+    1, "2026-12-01T10:00:00+00:00", ["fever", "chills"], [Prediction("Influenza", 0.9), Prediction("Common Cold", 0.06)]
+)
+ALLERGY = SavedResult(
+    2, "2026-12-01T11:00:00+00:00", ["sneezing", "itchy eyes"], [Prediction("Allergic Rhinitis", 0.97)]
+)
 
 
 # ---------- filtering ----------
 @pytest.mark.parametrize(
     "query, expected_ids",
-    [("", [1, 2]), ("fever", [1]), ("ALLERGIC", [2]), ("common cold", [1]), ("  itchy   eyes ", [2]), ("toothache", [])],
+    [
+        ("", [1, 2]),
+        ("fever", [1]),
+        ("ALLERGIC", [2]),
+        ("common cold", [1]),
+        ("  itchy   eyes ", [2]),
+        ("toothache", []),
+    ],
 )
 def test_filter_matches_symptoms_and_conditions(query, expected_ids):
     assert [r.id for r in filter_results([FLU, ALLERGY], query)] == expected_ids
@@ -53,8 +70,9 @@ def test_csv_safe_leaves_ordinary_values_alone(value):
 
 
 def test_csv_export_neutralises_injected_cells():
-    evil = SavedResult(9, "2026-12-01T12:00:00+00:00", ["@SUM(1+1)"],
-                       [Prediction('=HYPERLINK("http://evil.example","x")', 0.5)])
+    evil = SavedResult(
+        9, "2026-12-01T12:00:00+00:00", ["@SUM(1+1)"], [Prediction('=HYPERLINK("http://evil.example","x")', 0.5)]
+    )
     rows = list(csv.reader(io.StringIO(to_csv([evil]))))
     assert rows[1][2] == "'@SUM(1+1)"
     assert rows[1][4].startswith("'=HYPERLINK")

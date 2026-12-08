@@ -20,9 +20,9 @@ SKIP_TYPES = {"hidden", "submit", "button", "image", "reset"}
 class Node:
     tag: str
     attrs: dict[str, str | None]
-    parent: "Node | None" = None
+    parent: Node | None = None
     text: str = ""
-    children: list["Node"] = field(default_factory=list)
+    children: list[Node] = field(default_factory=list)
 
     def get(self, name: str, default: str = "") -> str:
         value = self.attrs.get(name)
@@ -188,7 +188,7 @@ def _linear(channel: int) -> float:
 
 def luminance(hex_colour: str) -> float:
     h = hex_colour.lstrip("#")
-    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    r, g, b = (int(h[i : i + 2], 16) for i in (0, 2, 4))
     return 0.2126 * _linear(r) + 0.7152 * _linear(g) + 0.0722 * _linear(b)
 
 

@@ -19,10 +19,15 @@ def server(trained, tmp_path):
     started = []
 
     def start(**config):
-        app = create_app({
-            "TESTING": True, "MODEL_PATH": str(trained["model_path"]), "METRICS_PATH": str(trained["metrics_path"]),
-            "DB_PATH": str(tmp_path / "load.db"), **config,
-        })
+        app = create_app(
+            {
+                "TESTING": True,
+                "MODEL_PATH": str(trained["model_path"]),
+                "METRICS_PATH": str(trained["metrics_path"]),
+                "DB_PATH": str(tmp_path / "load.db"),
+                **config,
+            }
+        )
         srv = make_server("127.0.0.1", 0, app, threaded=True)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         started.append(srv)

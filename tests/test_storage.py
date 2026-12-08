@@ -209,8 +209,10 @@ def test_migration_adds_the_episode_column_to_a_database_that_only_has_owners(tm
             "CREATE TABLE saved_results (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, "
             "symptoms TEXT NOT NULL, predictions TEXT NOT NULL, owner TEXT)"
         )
-        conn.execute("INSERT INTO saved_results (created_at, symptoms, predictions, owner) VALUES (?, ?, ?, ?)",
-                     ("2026-12-01T10:00:00+00:00", '["fever"]', '[{"condition": "Influenza", "confidence": 0.9}]', A))
+        conn.execute(
+            "INSERT INTO saved_results (created_at, symptoms, predictions, owner) VALUES (?, ?, ?, ?)",
+            ("2026-12-01T10:00:00+00:00", '["fever"]', '[{"condition": "Influenza", "confidence": 0.9}]', A),
+        )
     store = ResultStore(path, clock)
     assert store.list(A)[0].episode is None  # the old row survives
     assert store.save(A, ["cough"], PREDS, "New") and [e.name for e in store.episodes(A)] == ["New"]

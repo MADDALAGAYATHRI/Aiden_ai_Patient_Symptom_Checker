@@ -1,7 +1,7 @@
 """Print triage accuracy, under-/over-triage and a confusion matrix for tests/vignettes.json.
 
-    python scripts/evaluate_vignettes.py
-    python scripts/evaluate_vignettes.py --details     # also list every case
+python scripts/evaluate_vignettes.py
+python scripts/evaluate_vignettes.py --details     # also list every case
 """
 
 from __future__ import annotations
@@ -27,7 +27,9 @@ def main() -> int:
     if args.details:
         for o in outcomes:
             flag = "UNDER" if o.under else "over" if o.over else "ok"
-            print(f"{o.vignette.id:<5}{flag:<6}expected {o.vignette.expected:<13}got {o.predicted:<13}{o.vignette.symptoms}")
+            print(
+                f"{o.vignette.id:<5}{flag:<6}expected {o.vignette.expected:<13}got {o.predicted:<13}{o.vignette.symptoms}"
+            )
         print()
     print(f"Vignettes: {s['total']}  (illustrative, not clinically validated)")
     print(f"Triage accuracy:     {s['accuracy']:.1%}")

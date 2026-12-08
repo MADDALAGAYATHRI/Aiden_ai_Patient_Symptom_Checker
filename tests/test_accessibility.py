@@ -13,10 +13,15 @@ CSS = (Path(__file__).resolve().parents[1] / "healthtrack" / "static" / "style.c
 @pytest.fixture(scope="module")
 def pages(trained, tmp_path_factory):
     """Render every kind of page once, with data present so lists, tables and forms exist."""
-    app = create_app({
-        "TESTING": True, "MODEL_PATH": str(trained["model_path"]), "METRICS_PATH": str(trained["metrics_path"]),
-        "DB_PATH": str(tmp_path_factory.mktemp("a11y") / "a.db"), "LLM_EXPLAINER": object(),
-    })
+    app = create_app(
+        {
+            "TESTING": True,
+            "MODEL_PATH": str(trained["model_path"]),
+            "METRICS_PATH": str(trained["metrics_path"]),
+            "DB_PATH": str(tmp_path_factory.mktemp("a11y") / "a.db"),
+            "LLM_EXPLAINER": object(),
+        }
+    )
     c = app.test_client()
     with c.session_transaction() as s:
         s["csrf"] = TOKEN
@@ -45,9 +50,21 @@ def pages(trained, tmp_path_factory):
 
 
 PAGE_NAMES = [
-    "home", "home with error", "results", "results with urgent banner", "results after an answer",
-    "results with raised level", "no prediction", "confirm step", "saved list", "saved detail",
-    "diary", "timeline", "model page", "privacy", "404",
+    "home",
+    "home with error",
+    "results",
+    "results with urgent banner",
+    "results after an answer",
+    "results with raised level",
+    "no prediction",
+    "confirm step",
+    "saved list",
+    "saved detail",
+    "diary",
+    "timeline",
+    "model page",
+    "privacy",
+    "404",
 ]
 
 
@@ -64,9 +81,25 @@ def test_the_auditor_really_finds_problems():
         "<fieldset><input type='radio' name='r' value='1'></fieldset><script>var a=1</script></body></html>"
     )
     problems = " | ".join(audit(bad, "bad"))
-    for expected in ("lang", "<title>", "exactly one <h1>", "jumps from h1 to h3", "<main>", "skip link", "no accessible name",
-                     "no text or aria-label", "without alt", "points at no element", "duplicate id", "without header cells",
-                     "empty href", "positive tabindex", "inline style", "without a <legend>", "inline <script>"):
+    for expected in (
+        "lang",
+        "<title>",
+        "exactly one <h1>",
+        "jumps from h1 to h3",
+        "<main>",
+        "skip link",
+        "no accessible name",
+        "no text or aria-label",
+        "without alt",
+        "points at no element",
+        "duplicate id",
+        "without header cells",
+        "empty href",
+        "positive tabindex",
+        "inline style",
+        "without a <legend>",
+        "inline <script>",
+    ):
         assert expected in problems, expected
 
 
@@ -106,9 +139,19 @@ def tokens():
 @pytest.mark.parametrize(
     "foreground, background",
     [
-        ("ink", "paper"), ("ink", "surface"), ("muted", "paper"), ("muted", "surface"), ("muted", "pine-light"),
-        ("pine", "surface"), ("pine", "paper"), ("pine-dark", "pine-light"), ("pine-dark", "surface"),
-        ("danger", "danger-bg"), ("danger", "surface"), ("amber", "amber-bg"), ("amber", "surface"),
+        ("ink", "paper"),
+        ("ink", "surface"),
+        ("muted", "paper"),
+        ("muted", "surface"),
+        ("muted", "pine-light"),
+        ("pine", "surface"),
+        ("pine", "paper"),
+        ("pine-dark", "pine-light"),
+        ("pine-dark", "surface"),
+        ("danger", "danger-bg"),
+        ("danger", "surface"),
+        ("amber", "amber-bg"),
+        ("amber", "surface"),
     ],
 )
 def test_text_colour_pairs_meet_wcag_aa(tokens, foreground, background):

@@ -65,12 +65,14 @@ def test_under_and_over_are_defined_by_level_order():
 
 
 def test_summary_counts_rates_and_confusion_matrix():
-    summary = summarise([
-        _outcome("emergency", "emergency"),
-        _outcome("emergency", "urgent"),       # under-triage
-        _outcome("self-care", "see a doctor"),  # over-triage
-        _outcome("urgent", "urgent"),
-    ])
+    summary = summarise(
+        [
+            _outcome("emergency", "emergency"),
+            _outcome("emergency", "urgent"),  # under-triage
+            _outcome("self-care", "see a doctor"),  # over-triage
+            _outcome("urgent", "urgent"),
+        ]
+    )
     assert summary["total"] == 4
     assert summary["accuracy"] == 0.5
     assert summary["under_triage_rate"] == 0.25 and summary["over_triage_rate"] == 0.25
