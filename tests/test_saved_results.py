@@ -84,3 +84,17 @@ def test_episode_is_exported_and_searchable():
     assert to_records([named])[0]["episode"] == "Winter cough"
     assert list(csv.reader(io.StringIO(to_csv([named]))))[1][-1] == "Winter cough"
     assert [r.id for r in filter_results([FLU, named], "winter")] == [5]
+
+
+@pytest.mark.parametrize(
+    "stamp, shown",
+    [
+        ("2026-12-08T09:18:47+00:00", "8 Dec 2026, 09:18 UTC"),
+        ("2026-01-31T23:05:00+00:00", "31 Jan 2026, 23:05 UTC"),
+        ("not a date", "not a date"),  # shown unchanged rather than failing the page
+    ],
+)
+def test_saved_times_are_shown_in_a_readable_format(stamp, shown):
+    from healthtrack.app import readable_time
+
+    assert readable_time(stamp) == shown

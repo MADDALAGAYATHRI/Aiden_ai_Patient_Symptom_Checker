@@ -7,7 +7,7 @@ import json
 import os
 import secrets
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from flask import Flask, Response, abort, flash, redirect, render_template, request, session, url_for
@@ -39,6 +39,15 @@ CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
     "form-action 'self'; frame-ancestors 'none'; base-uri 'self'"
 )
+
+
+def readable_time(stamp: str) -> str:
+    """'2026-12-08T09:18:47+00:00' -> '8 Dec 2026, 09:18 UTC'. Unparseable input is shown unchanged."""
+    try:
+        moment = datetime.fromisoformat(stamp)
+    except (TypeError, ValueError):
+        return stamp
+    return f"{moment.day} {moment:%b %Y, %H:%M} UTC"
 
 
 def create_app(test_config: dict | None = None) -> Flask:
@@ -79,6 +88,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         return session["csrf"]
 
     app.jinja_env.globals["csrf_token"] = csrf_token
+    app.jinja_env.filters["readable_time"] = readable_time
 
     @app.before_request
     def verify_csrf() -> None:
