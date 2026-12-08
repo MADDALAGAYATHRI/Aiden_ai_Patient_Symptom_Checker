@@ -43,7 +43,7 @@ second). To train it explicitly and print the evaluation: `python -m healthtrack
 
 ```bash
 pip install -r requirements-dev.txt                   # pytest, hypothesis, ruff
-python -m pytest                                      # 650 tests
+python -m pytest                                      # 656 tests; 1 skips without requirements-ai.txt
 ruff check . && ruff format --check .
 ```
 
@@ -116,7 +116,7 @@ the data.
 | **MultinomialNB (selected)** | full | 0.930 | 0.990 | 0.225 |
 | **MultinomialNB (selected)** | partial | 0.805 | 0.938 | 0.587 |
 | BernoulliNB | full | 0.953 | 1.000 | 0.152 |
-| BernoulliNB | partial | 0.792 | 0.940 | 0.674 |
+| BernoulliNB | partial | 0.792 | 0.940 | 0.673 |
 | LogisticRegression | full | 0.923 | 0.997 | 0.217 |
 | LogisticRegression | partial | 0.770 | 0.932 | 0.683 |
 
@@ -163,7 +163,7 @@ The full reasoning for these and about 20 more is in [docs/DECISIONS.md](docs/DE
 
 ## Testing
 
-650 tests, run in CI with lint on Python 3.10 and 3.12 for every push. They cover input parsing, the
+656 tests, run in CI with lint on Python 3.10 and 3.12 for every push. They cover input parsing, the
 model and its thresholds, every red-flag and care-level rule, the 55 triage cases, every page and API
 status code, CSRF and security headers, owner-scoped storage and expiry, an accessibility audit of 15
 page states with WCAG colour-contrast checks, property-based tests (which found a real under-triage
