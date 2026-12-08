@@ -187,7 +187,7 @@ def test_adding_symptoms_never_lowers_urgency_for_assessable_cases(data, severit
 def test_documented_exception_the_unusual_combination_guard_is_not_monotonic(model):
     """Found by hypothesis. 'Could not assess' is a floor of "see a doctor", but the guard is a statistical
     heuristic, so adding a symptom can make a case assessable again and, for a user who said Mild, self-care.
-    The rule-based level itself never fell; only the floor for unassessed cases did. See the README."""
+    The rule-based level itself never fell; only the floor for unassessed cases did. See docs/DECISIONS.md."""
     smaller = run_check("back pain, blurred vision, body aches", model, severity="mild")
     larger = run_check("back pain, blurred vision, body aches, abdominal pain", model, severity="mild")
     assert not smaller.ok and "unusual" in smaller.message and smaller.urgency == "routine"
