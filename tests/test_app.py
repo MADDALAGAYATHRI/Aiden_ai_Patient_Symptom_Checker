@@ -136,6 +136,20 @@ def test_symptoms_joined_with_and_are_checked_as_separate_symptoms(client):
     assert "Based on: fever, cough" in html and "Top match" in html
 
 
+def test_post_without_any_session_token_is_rejected(trained, tmp_path):
+    fresh = create_app(
+        {
+            "TESTING": True,
+            "MODEL_PATH": str(trained["model_path"]),
+            "METRICS_PATH": str(trained["metrics_path"]),
+            "DB_PATH": str(tmp_path / "fresh.db"),
+            "LLM_EXPLAINER": None,
+        }
+    ).test_client()
+    assert fresh.post("/save", data={"symptoms": "fever, cough"}).status_code == 400
+    assert fresh.post("/save", data={"symptoms": "fever, cough", "csrf_token": ""}).status_code == 400
+
+
 def _save_form_fields(html):
     """The hidden fields of the results page's Save form, exactly as a browser would submit them."""
     form = re.search(r'<form method="post" action="/save">(.*?)</form>', html, re.S).group(1)

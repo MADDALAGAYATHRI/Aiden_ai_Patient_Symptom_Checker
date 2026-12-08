@@ -105,7 +105,9 @@ def create_app(test_config: dict | None = None) -> Flask:
         # The JSON API uses a different defence (JSON-only content type); see api.py.
         if request.method == "POST" and request.blueprint != "api":
             sent = request.form.get("csrf_token", "")
-            if not hmac.compare_digest(sent, session.get("csrf", "")):
+            expected = session.get("csrf", "")
+            # A session with no token must fail: comparing "" with "" would let any cookieless POST through.
+            if not expected or not hmac.compare_digest(sent, expected):
                 abort(400, description="Your session expired. Reload the page and try again.")
 
     @app.after_request
