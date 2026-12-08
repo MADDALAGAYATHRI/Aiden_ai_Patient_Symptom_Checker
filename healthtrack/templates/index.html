@@ -1,25 +1,34 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="hero">
-  <div class="hero-inner intro">
-    <h1>What are you feeling?</h1>
-    <p>List your symptoms and we'll suggest conditions worth mentioning to a healthcare provider.</p>
-    <div class="stat-row" aria-hidden="true">
-      <span class="stat-badge"><strong>{{ symptom_count }}</strong> symptoms tracked</span>
-      <span class="stat-badge"><strong>{{ condition_count }}</strong> conditions mapped</span>
+  <div class="hero-inner">
+    <div class="intro">
+      <h1>What are you feeling?</h1>
+      <p>List your symptoms and we'll suggest conditions worth mentioning to a healthcare provider.</p>
+      <div class="stat-row" aria-hidden="true">
+        <span class="stat-badge"><strong>{{ symptom_count }}</strong> symptoms tracked</span>
+        <span class="stat-badge"><strong>{{ condition_count }}</strong> conditions mapped</span>
+      </div>
     </div>
+    <ol class="steps hero-steps" aria-label="How it works">
+      <li><strong>Describe it.</strong> Type or pick your symptoms. Everyday words like “tummy ache” are understood.</li>
+      <li><strong>See matches.</strong> A Naive Bayes model trained on demo data ranks conditions and explains why.</li>
+      <li><strong>Know who to see.</strong> Get the right kind of doctor and how soon, then save or print the result.</li>
+    </ol>
   </div>
 </section>
 
 <div class="page-grid with-aside">
-  <form method="post" action="{{ url_for('check') }}" class="symptom-form" novalidate>
+  <form method="post" action="{{ url_for('check') }}" class="symptom-form field-card" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-    <div class="field-card">
-      <label for="symptoms">Your symptoms</label>
-      <p class="hint" id="symptoms-hint">Separate them with commas, for example: fever, cough, body aches.</p>
+    <section class="form-step" aria-labelledby="step-symptoms">
+      <h2 class="step-title" id="step-symptoms"><span class="step-num" aria-hidden="true">1</span>Your symptoms</h2>
+      <label for="symptoms" class="visually-hidden">Your symptoms</label>
+      <p class="hint" id="symptoms-hint">Separate them with commas, for example: fever, cough, body aches. You can also say what you don't have, like “no fever”.</p>
       {% if error %}<p class="field-error" id="symptoms-error" role="alert">{{ error }}</p>{% endif %}
       <textarea id="symptoms" name="symptoms" rows="3" maxlength="500" required
+                placeholder="e.g. headache, nausea, sensitive to light"
                 aria-describedby="symptoms-hint{% if error %} symptoms-error{% endif %}"
                 {% if error %}aria-invalid="true"{% endif %}>{{ raw }}</textarea>
       <div class="field-meta">
@@ -27,8 +36,27 @@
         <button type="button" class="link-button" id="clear-symptoms" hidden>Clear all</button>
       </div>
 
+      <fieldset class="chips" id="chips">
+        <div class="chips-head">
+          <legend>Or pick from the list</legend>
+          <input type="search" class="chip-filter" id="chip-filter" placeholder="Filter symptoms…"
+                 aria-label="Filter the symptom list" aria-controls="chip-list" hidden>
+        </div>
+        <div class="chip-panel">
+          <div class="chip-list" id="chip-list">
+            {% for symptom in suggestions %}
+              <button type="button" class="chip" data-symptom="{{ symptom }}" aria-pressed="false" hidden>{{ symptom }}</button>
+            {% endfor %}
+          </div>
+          <p class="chip-empty" id="chip-empty" hidden>No symptoms match that filter.</p>
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="form-step" aria-labelledby="step-severity">
+      <h2 class="step-title" id="step-severity"><span class="step-num" aria-hidden="true">2</span>How bad does it feel?</h2>
       <fieldset class="severity">
-        <legend>How bad does it feel?</legend>
+        <legend class="visually-hidden">How bad does it feel?</legend>
         <p class="hint" id="severity-hint">Used to suggest which doctor to see and how soon.</p>
         <div class="severity-options" aria-describedby="severity-hint">
           <label><input type="radio" name="severity" value="" {% if not severity or severity not in severity_levels %}checked{% endif %}><span>Not sure</span></label>
@@ -37,9 +65,13 @@
           {% endfor %}
         </div>
       </fieldset>
+    </section>
 
+    {% set has_details = form.get('duration_value') or form.get('severity_score') or form.get('age_band') or form.get('onset') %}
+    <details class="form-step details-step" {% if has_details %}open{% endif %}>
+      <summary class="step-title"><span class="step-num" aria-hidden="true">3</span>More details <span class="optional">(optional)</span></summary>
       <fieldset class="details">
-        <legend>More details <span class="optional">(optional)</span></legend>
+        <legend class="visually-hidden">More details (optional)</legend>
         <p class="hint" id="details-hint">These can only make the advice more cautious, never less. Leave them blank if you are not sure.</p>
         <div class="details-grid" aria-describedby="details-hint">
           <div class="detail">
@@ -60,7 +92,7 @@
             <label for="age_band">Age group</label>
             <select id="age_band" name="age_band">
               <option value="">Prefer not to say</option>
-              {% for band in age_bands %}<option value="{{ band }}" {% if form.get('age_band') == band %}selected{% endif %}>{{ band }}{% if band == "under 1" %} year{% elif band != "65+" %} years{% else %} years{% endif %}</option>{% endfor %}
+              {% for band in age_bands %}<option value="{{ band }}" {% if form.get('age_band') == band %}selected{% endif %}>{{ band }}{% if band == "under 1" %} year{% else %} years{% endif %}</option>{% endfor %}
             </select>
             <span class="hint">Only used to be more careful, never less.</span>
           </div>
@@ -73,40 +105,29 @@
           </fieldset>
         </div>
       </fieldset>
+    </details>
 
-      <fieldset class="chips" id="chips">
-        <div class="chips-head">
-          <legend>Or pick from the list</legend>
-          <input type="search" class="chip-filter" id="chip-filter" placeholder="Filter symptoms…"
-                 aria-label="Filter the symptom list" aria-controls="chip-list" hidden>
-        </div>
-        <div class="chip-panel">
-          <div class="chip-list" id="chip-list">
-            {% for symptom in suggestions %}
-              <button type="button" class="chip" data-symptom="{{ symptom }}" aria-pressed="false" hidden>{{ symptom }}</button>
-            {% endfor %}
-          </div>
-          <p class="chip-empty" id="chip-empty" hidden>No symptoms match that filter.</p>
-        </div>
-      </fieldset>
+    <div class="form-submit">
+      <button type="submit" class="primary">Check symptoms</button>
+      <p class="hint">Nothing is saved unless you choose Save result.</p>
     </div>
-
-    <button type="submit" class="primary">Check symptoms</button>
   </form>
 
-  <aside class="aside-card" aria-labelledby="how-heading">
-    <h2 id="how-heading">How it works</h2>
-    <ol class="steps">
-      <li>Enter or pick your symptoms. Everyday words like “tummy ache” are understood.</li>
-      <li>A Naive Bayes model trained on demo data ranks matching conditions.</li>
-      <li>Save the result to review it later or share it with a provider.</li>
-    </ol>
-    <div class="examples" id="examples" hidden>
-      <h2>Try an example</h2>
-      <button type="button" class="example" data-example="fever, body aches, chills">Fever, body aches, chills</button>
-      <button type="button" class="example" data-example="sneezing, itchy eyes, runny nose">Sneezing, itchy eyes, runny nose</button>
-      <button type="button" class="example" data-example="tummy ache, throwing up, loose stools">Tummy ache, throwing up, loose stools</button>
-    </div>
+  <aside class="aside-stack">
+    <section class="aside-card examples-card" id="examples" aria-labelledby="examples-heading" hidden>
+      <h2 id="examples-heading">Try an example</h2>
+      <p class="hint">Fills in the symptom box for you.</p>
+      <div class="examples">
+        <button type="button" class="example" data-example="fever, body aches, chills">Fever, body aches, chills</button>
+        <button type="button" class="example" data-example="sneezing, itchy eyes, runny nose">Sneezing, itchy eyes, runny nose</button>
+        <button type="button" class="example" data-example="tummy ache, throwing up, loose stools">Tummy ache, throwing up, loose stools</button>
+        <button type="button" class="example" data-example="severe headache, nausea, sensitivity to light">Severe headache, nausea, light hurts</button>
+      </div>
+    </section>
+    <section class="aside-card safety-card" aria-labelledby="safety-heading">
+      <h2 id="safety-heading">When to get help now</h2>
+      <p>Chest pain, trouble breathing, a sudden severe headache or feeling faint: call your local emergency number. Don't wait for this check.</p>
+    </section>
   </aside>
 </div>
 {% endblock %}

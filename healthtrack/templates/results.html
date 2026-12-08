@@ -38,24 +38,8 @@
 {% if result.ok %}
 <div class="page-grid with-aside">
   <div>
-    <ol class="predictions">
-      {% for p in result.predictions %}
-        {% set tier = "high" if p.confidence >= 0.6 else ("medium" if p.confidence >= 0.3 else "low") %}
-        <li class="prediction-card tier-{{ tier }}">
-          <div class="prediction-head">
-            <span class="condition">{% if loop.first %}<span class="rank-badge">Top match</span>{% endif %}{{ p.condition }}</span>
-            <span class="score">{{ "%.0f"|format(p.confidence * 100) }}%</span>
-          </div>
-          <meter min="0" max="1" value="{{ '%.3f'|format(p.confidence) }}"
-                 aria-label="Confidence for {{ p.condition }}">{{ "%.0f"|format(p.confidence * 100) }}%</meter>
-          <span class="tier-label">{{ {"high": "Strong match", "medium": "Possible match", "low": "Weak match"}[tier] }}</span>
-          {% set why = result.reasons.get(p.condition) %}
-          {% if why %}<p class="reasons">Mostly because of: <strong>{{ why|join(", ") }}</strong></p>{% endif %}
-          {% set doc = specialists.get(p.condition) %}
-          {% if doc %}<p class="specialist-tag">Specialist: {{ doc.title }}</p>{% endif %}
-        </li>
-      {% endfor %}
-    </ol>
+    {% with predictions=result.predictions, reasons=result.reasons, specialists=specialists %}{% include "_predictions.html" %}{% endwith %}
+    <p class="caveat">Scores show how closely your symptoms match each condition in our demo data. They are not the chance that you have it.</p>
 
     {% if ai_enabled %}
     <section class="ai-summary" aria-labelledby="ai-heading" aria-live="polite">
@@ -106,7 +90,6 @@
     {% if result.hidden %}
       <p class="hint hidden-note">Not shown for this age group (an illustrative rule, not a medical one): {{ result.hidden|join(", ") }}. The other scores are unchanged.</p>
     {% endif %}
-    <p class="caveat">Scores show how closely your symptoms match each condition in our demo data. They are not the chance that you have it.</p>
   </div>
 
   <aside class="aside-stack">
@@ -149,8 +132,13 @@
   </aside>
 </div>
 {% else %}
-  <div class="empty" role="status">
-    <p>{{ result.message }}</p>
+  <div class="empty empty-result" role="status">
+    <p class="empty-lead">{{ result.message }}</p>
+    <ul class="empty-tips">
+      <li>Check the spelling, or pick symptoms from the list so they match the words the model knows.</li>
+      <li>Leave out anything that isn't a symptom, such as medicines or body parts on their own.</li>
+      <li>This demo knows only a small set of conditions (<a href="{{ url_for('model_insights') }}">see which</a>). No match here does not mean nothing is wrong.</li>
+    </ul>
     <a class="primary-link" href="{{ url_for('index') }}">Change symptoms</a>
   </div>
 {% endif %}

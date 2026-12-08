@@ -45,7 +45,8 @@ def test_home_page_shows_model_stats_and_symptom_limit(client):
 def test_results_page_marks_top_match_and_lists_entered_symptoms(client):
     html = post(client, "/check", symptoms="fever, body aches, chills").get_data(as_text=True)
     assert "Top match" in html
-    assert html.count('class="prediction-card tier-high"') >= 1
+    assert html.count('class="prediction-card tier-high is-top"') == 1  # the top match is a strong match here
+    assert html.count(" is-top") == 1  # and it is the only card styled as the top match
     assert "<li>fever</li>" in html
 
 

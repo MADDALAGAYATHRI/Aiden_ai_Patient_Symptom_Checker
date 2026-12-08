@@ -10,13 +10,15 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
-    <a class="brand" href="{{ url_for('index') }}"><span class="mark" aria-hidden="true">+</span>HealthTrack AI</a>
-    <nav aria-label="Main">
-      <a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>Check symptoms</a>
-      <a href="{{ url_for('saved') }}" {% if request.endpoint == 'saved' %}aria-current="page"{% endif %}>Saved results</a>
-      <a href="{{ url_for('diary') }}" {% if request.endpoint in ('diary', 'diary_timeline') %}aria-current="page"{% endif %}>Diary</a>
-      <a href="{{ url_for('model_insights') }}" {% if request.endpoint == 'model_insights' %}aria-current="page"{% endif %}>How the model works</a>
-    </nav>
+    <div class="site-header-inner">
+      <a class="brand" href="{{ url_for('index') }}"><span class="mark" aria-hidden="true">+</span>HealthTrack AI</a>
+      <nav aria-label="Main">
+        <a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>Check symptoms</a>
+        <a href="{{ url_for('saved') }}" {% if request.endpoint in ('saved', 'saved_detail') %}aria-current="page"{% endif %}>Saved results</a>
+        <a href="{{ url_for('diary') }}" {% if request.endpoint in ('diary', 'diary_timeline') %}aria-current="page"{% endif %}>Diary</a>
+        <a href="{{ url_for('model_insights') }}" {% if request.endpoint == 'model_insights' %}aria-current="page"{% endif %}>How the model works</a>
+      </nav>
+    </div>
   </header>
 
   <main id="main">
@@ -29,9 +31,12 @@
   </main>
 
   <footer class="site-footer">
-    <p class="footer-links"><a href="{{ url_for('privacy') }}">Privacy and your data</a></p>
-    <p>HealthTrack AI is a fictional demo trained on made-up data. It does not give medical advice or a diagnosis.
-      If you have chest pain, trouble breathing, or feel seriously unwell, get urgent medical help.</p>
+    <div class="site-footer-inner">
+      <p class="disclaimer"><strong>Not medical advice.</strong> HealthTrack AI is a fictional demo trained on made-up data.
+        It does not give medical advice or a diagnosis. If you have chest pain, trouble breathing, or feel seriously unwell,
+        get urgent medical help.</p>
+      <p class="footer-links"><a href="{{ url_for('privacy') }}">Privacy and your data</a></p>
+    </div>
   </footer>
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>
