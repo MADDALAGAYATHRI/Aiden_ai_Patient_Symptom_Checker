@@ -82,7 +82,7 @@ main { width: 100%; max-width: var(--page); margin: 0 auto; padding: 2.25rem 1.5
     radial-gradient(60rem 26rem at 10% -20%, #2c7a66 0%, transparent 60%),
     radial-gradient(40rem 20rem at 95% 120%, #0f3a31 0%, transparent 70%),
     linear-gradient(160deg, var(--pine) 0%, var(--pine-dark) 100%);
-  color: #fff; padding: 2.75rem 1.5rem 5.5rem; margin-top: -2.25rem;
+  color: #fff; padding: 2.75rem 1.5rem 3rem; margin-top: -2.25rem;
 }
 .hero-inner { max-width: calc(var(--page) - 3rem); margin: 0 auto; display: grid; gap: 1.75rem 3rem; align-items: center; }
 @media (min-width: 60rem) { .hero-inner { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
@@ -99,8 +99,8 @@ main { width: 100%; max-width: var(--page); margin: 0 auto; padding: 2.25rem 1.5
 .hero-steps li strong { color: #fff; }
 .steps.hero-steps li::before { left: 1rem !important; top: .85rem !important; background: #fff !important; color: var(--pine-dark) !important; }
 
-/* the form card overlaps the bottom of the hero */
-.hero + .page-grid { margin-top: -3.5rem; position: relative; }
+/* the form starts clear of the hero, never on top of it */
+.hero + .page-grid { margin-top: 2rem; }
 
 .page-grid { display: grid; gap: 1.5rem 2rem; align-items: start; }
 @media (min-width: 60rem) {
@@ -451,7 +451,8 @@ code { font-size: .9em; background: var(--pine-light); border-radius: 4px; paddi
   .site-header-inner { padding: .7rem 1rem; }
   .site-header nav a { padding: .3rem .6rem; font-size: .9rem; }
   main { padding: 1.5rem 1rem 2.5rem; }
-  .hero { padding: 2rem 1rem 4.5rem; margin-top: -1.5rem; }
+  .hero { padding: 2rem 1rem 2.25rem; margin-top: -1.5rem; }
+  .hero + .page-grid { margin-top: 1.5rem; }
   .field-card { padding: .25rem 1.1rem; }
   .form-submit button.primary, button.primary { width: 100%; }
   .prediction-card.is-top { padding: 1.2rem; }
