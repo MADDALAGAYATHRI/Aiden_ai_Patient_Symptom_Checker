@@ -1,2 +1,5 @@
+# Development only: tests and linting. Not needed to run the app.
 -r requirements.txt
-hypothesis>=6.100  # property-based tests (tests/test_properties.py); development only, not needed to run the app
+pytest>=8.0
+hypothesis>=6.100  # property-based tests (tests/test_properties.py)
+ruff>=0.8

@@ -13,8 +13,9 @@ WORKDIR /app
 # Unprivileged user that owns only the folders the app writes to.
 RUN useradd --create-home --uid 10001 appuser
 
-COPY requirements.txt .
-RUN pip install -r requirements.txt
+COPY requirements.txt requirements-ai.txt ./
+# The AI summary package is included so the image can use ANTHROPIC_API_KEY if it is passed at run time.
+RUN pip install -r requirements.txt -r requirements-ai.txt
 
 COPY healthtrack/ healthtrack/
 COPY scripts/ scripts/

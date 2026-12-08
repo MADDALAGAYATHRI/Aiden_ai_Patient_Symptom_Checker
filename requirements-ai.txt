@@ -1,0 +1,3 @@
+# Optional: the AI-generated summary. Only used when ANTHROPIC_API_KEY is set;
+# the app runs normally without this package.
+anthropic>=2.0
