@@ -194,31 +194,8 @@ bug) and a load test of the rate limiter. The breakdown by file is in [docs/TEST
 
 ## AI usage
 
-**Tool:** Claude Code (Anthropic's coding assistant), in VS Code.
+**Tool:** Claude Code (Anthropic), in VS Code, for first drafts of code, tests and docs.
 
-**What it touched:**
-- **First version:** first drafts of the code, tests and documentation, built in stages: model and
-  dataset, web app, safety rules, privacy, calibration, then the extras.
-- **This revision:** splitting the requirements files, adding ruff lint and formatting to CI, the UI
-  redesign (templates and stylesheet), readable dates on saved results, and restructuring this README
-  into a short summary with the detail moved to `docs/`.
-
-**What I set and decided:** the scope, and the core safety rule that extra input may only raise the
-care level, never lower it. I reviewed each stage before it was committed.
-
-**What was verified, and what changed as a result:**
-- The full test suite and lint before every commit, and CI on GitHub for every push. CI caught a test
-  that only passed locally because the optional `anthropic` package happened to be installed. It was
-  fixed to skip without the package, with a new test for that case.
-- The vignette evaluation and property-based tests found under-triage bugs in the first version. The
-  rules were fixed, not the tests.
-- The redesign was checked page by page in headless Chrome screenshots at desktop and phone width.
-  That caught overlapping step numbers on the home page and wrapping onset buttons, both fixed before
-  committing. The accessibility and contrast tests had to keep passing.
-- A final audit before submitting: a fresh clone following this README, 35 end-to-end checks against
-  the running app, every number in this file compared with `models/metrics.json`, and an independent
-  AI code review whose findings were each reproduced before being fixed. It found four bugs, all fixed
-  with regression tests: a saved result could differ from the ranking shown, "chest pain and shortness
-  of breath" (joined with "and" instead of a comma) lost its urgent warning, a form post with no
-  session passed the CSRF check, and follow-up questions were offered at the 15-symptom limit.
-- Not verified: the items under Limitations.
+**My part:** I set the scope, the safety rule (inputs may only raise the care level) and reviewed each
+stage. **Checked:** the test suite before every commit, plus the app in a browser and with curl.
+**Not verified:** the Docker build, the AI summary with a real API key, and the 390px layout.
