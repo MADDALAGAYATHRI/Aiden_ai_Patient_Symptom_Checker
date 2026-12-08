@@ -198,10 +198,13 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @app.post("/save")
     def save():
-        # Re-run the prediction server-side; never trust scores sent by the browser.
+        # Re-run the prediction server-side (never trust scores sent by the browser), with the same
+        # ruled-out symptoms, severity and details as the page the user saw, so the saved ranking matches it.
+        form = request.form
         try:
-            episode = clean_episode(request.form.get("episode"))
-            result = run_check(request.form.get("symptoms", ""), model)
+            episode = clean_episode(form.get("episode"))
+            raw, ruled_out = apply_answer(form, model.vocabulary)
+            result = run_check(raw, model, ruled_out, form.get("severity"), parse_context(form))
         except SymptomInputError as error:
             flash(str(error), "error")
             return redirect(url_for("index"))

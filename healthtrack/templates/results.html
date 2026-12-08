@@ -120,6 +120,8 @@
       <form method="post" action="{{ url_for('save') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="symptoms" value="{{ symptoms_value }}">
+        <input type="hidden" name="ruled_out" value="{{ ruled_out_value }}">
+        {% include "_case_fields.html" %}
         <label for="episode" class="episode-label">Add to a diary episode <span class="optional">(optional)</span></label>
         <input type="text" id="episode" name="episode" maxlength="40" list="episode-list" autocomplete="off" placeholder="e.g. Sore throat, December">
         <datalist id="episode-list">{% for name in episodes %}<option value="{{ name }}">{% endfor %}</datalist>

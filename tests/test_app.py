@@ -121,6 +121,26 @@ def test_save_ignores_client_supplied_scores(client):
     assert 'class="score">1%' not in html
 
 
+def _save_form_fields(html):
+    """The hidden fields of the results page's Save form, exactly as a browser would submit them."""
+    form = re.search(r'<form method="post" action="/save">(.*?)</form>', html, re.S).group(1)
+    return dict(re.findall(r'<input type="hidden" name="([^"]+)" value="([^"]*)"', form))
+
+
+def test_saved_result_matches_the_ranking_the_user_saw_after_a_no_answer(client):
+    shown = post(client, "/check", symptoms="fever, cough", answer_no="chills").get_data(as_text=True)
+    assert "Top match</span>COVID-19" in shown  # "No" to chills flips the leader
+    client.post("/save", data={**_save_form_fields(shown), "csrf_token": TOKEN})
+    saved = client.get("/saved").get_data(as_text=True)
+    assert re.search(r"<li>COVID-19 <span class=\"score\">71%", saved), "saved ranking differs from the page"
+
+
+def test_save_form_carries_the_case_details_the_check_used(client):
+    shown = post(client, "/check", symptoms="fever, cough", severity="mild", age_band="65+").get_data(as_text=True)
+    fields = _save_form_fields(shown)
+    assert fields["severity"] == "mild" and fields["age_band"] == "65+"
+
+
 def test_save_without_symptoms_is_rejected(client):
     html = client.post("/save", data={"csrf_token": TOKEN, "symptoms": ""}, follow_redirects=True).get_data(
         as_text=True
