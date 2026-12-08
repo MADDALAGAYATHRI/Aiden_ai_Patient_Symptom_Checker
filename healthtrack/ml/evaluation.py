@@ -24,7 +24,7 @@ def condition_report(estimator, x: np.ndarray, y: np.ndarray) -> dict:
             "f1": round(float(f), 4),
             "support": int(s),
         }
-        for label, p, r, f, s in zip(labels, precision, recall, f1, support)
+        for label, p, r, f, s in zip(labels, precision, recall, f1, support, strict=True)
     }
     matrix = confusion_matrix(y, predicted, labels=estimator.classes_)
     return {

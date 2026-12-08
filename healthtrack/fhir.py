@@ -43,7 +43,7 @@ def to_fhir_bundle(result: SavedResult) -> dict:
     """The saved result as a FHIR R4-shaped collection Bundle (see the module docstring)."""
     observation_urls = [_url(result, "observation", i) for i in range(len(result.symptoms))]
     entries = []
-    for url, symptom in zip(observation_urls, result.symptoms):
+    for url, symptom in zip(observation_urls, result.symptoms, strict=True):
         entries.append(
             {
                 "fullUrl": url,
@@ -131,7 +131,7 @@ def validate_bundle(bundle: object) -> list[str]:
         problems.append('every entry needs a fullUrl starting "urn:uuid:"')
     if len(set(urls)) != len(urls):
         problems.append("fullUrl values must be unique")
-    observation_urls = {u for u, e in zip(urls, entries) if _type(e) == "Observation"}
+    observation_urls = {u for u, e in zip(urls, entries, strict=True) if _type(e) == "Observation"}
 
     for n, entry in enumerate(entries):
         resource = entry.get("resource") if isinstance(entry, dict) else None

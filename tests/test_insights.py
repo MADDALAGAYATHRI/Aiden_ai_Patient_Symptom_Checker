@@ -35,7 +35,7 @@ def test_confusion_matrix_is_square_and_rows_match_support(evaluation, scenario)
     matrix = report["confusion_matrix"]
     assert len(matrix) == len(report["labels"])
     assert all(len(row) == len(report["labels"]) for row in matrix)
-    for label, row in zip(report["labels"], matrix):
+    for label, row in zip(report["labels"], matrix, strict=True):
         assert sum(row) == report["per_condition"][label]["support"]
 
 

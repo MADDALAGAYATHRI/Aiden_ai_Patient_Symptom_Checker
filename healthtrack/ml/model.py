@@ -105,7 +105,7 @@ class SymptomModel:
         self._check_not_unusual(symptoms)
         probabilities = temper(self._apply_absent(self._estimator.predict_proba(row)[0], absent), self.temperature)
         ranked = sorted(
-            (Prediction(str(c), float(p)) for c, p in zip(self._estimator.classes_, probabilities)),
+            (Prediction(str(c), float(p)) for c, p in zip(self._estimator.classes_, probabilities, strict=True)),
             key=lambda pred: pred.confidence,
             reverse=True,
         )

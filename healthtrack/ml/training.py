@@ -92,7 +92,7 @@ def _scores(estimator, x: np.ndarray, y: np.ndarray) -> dict[str, float]:
     top3 = classes[np.argsort(probabilities, axis=1)[:, -3:]]
     return {
         "accuracy": round(float(accuracy_score(y, top1)), 4),
-        "top3_accuracy": round(float(np.mean([truth in row for truth, row in zip(y, top3)])), 4),
+        "top3_accuracy": round(float(np.mean([truth in row for truth, row in zip(y, top3, strict=True)])), 4),
         "log_loss": round(float(log_loss(y, probabilities, labels=classes)), 4),
     }
 

@@ -221,7 +221,7 @@ def test_filling_in_a_detail_that_was_blank_never_lowers_urgency(model):
         for blank in fields:  # context with `blank` missing, then add it
             others = [f for f in fields if f != blank]
             for chosen in itertools.product(*[[None, *options[f]] for f in others]):
-                base_ctx = {f: v for f, v in zip(others, chosen) if v is not None}
+                base_ctx = {f: v for f, v in zip(others, chosen, strict=True) if v is not None}
                 if "duration_value" in base_ctx:
                     base_ctx["duration_unit"] = "days"
                 base = run_check(sym, model, context=parse_context(base_ctx)).urgency

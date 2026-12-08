@@ -52,7 +52,7 @@ def colour_level(count: int, row_total: int) -> int:
 
 def matrix_rows(report: dict) -> list[MatrixRow]:
     rows = []
-    for i, (label, counts) in enumerate(zip(report["labels"], report["confusion_matrix"])):
+    for i, (label, counts) in enumerate(zip(report["labels"], report["confusion_matrix"], strict=True)):
         total = sum(counts)
         cells = [MatrixCell(c, colour_level(c, total), i == j) for j, c in enumerate(counts)]
         rows.append(MatrixRow(label, cells, total))
