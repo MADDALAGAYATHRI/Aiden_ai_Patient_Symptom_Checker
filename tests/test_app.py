@@ -121,6 +121,21 @@ def test_save_ignores_client_supplied_scores(client):
     assert 'class="score">1%' not in html
 
 
+@pytest.mark.parametrize(
+    "typed",
+    ["chest pain and shortness of breath", "high fever but rash", "Chest pain AND shortness of breath"],
+)
+def test_red_flags_fire_when_symptoms_are_joined_with_words_not_commas(client, typed):
+    html = post(client, "/check", symptoms=typed).get_data(as_text=True)
+    assert "Get urgent medical help" in html
+    assert "We didn't recognise" not in html
+
+
+def test_symptoms_joined_with_and_are_checked_as_separate_symptoms(client):
+    html = post(client, "/check", symptoms="fever and cough").get_data(as_text=True)
+    assert "Based on: fever, cough" in html and "Top match" in html
+
+
 def _save_form_fields(html):
     """The hidden fields of the results page's Save form, exactly as a browser would submit them."""
     form = re.search(r'<form method="post" action="/save">(.*?)</form>', html, re.S).group(1)

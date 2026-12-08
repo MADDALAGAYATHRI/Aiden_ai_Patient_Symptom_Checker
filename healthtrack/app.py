@@ -167,11 +167,15 @@ def create_app(test_config: dict | None = None) -> Flask:
                     suggestion_count=sum(i.status == "suggested" for i in reading.items),
                 )
                 return render_template("confirm.html", reading=reading, typed=typed, form=form, case_fields=CASE_FIELDS)
+            # Always check the text as it was read, never the raw words: "chest pain and shortness of
+            # breath" is read as two symptoms with nothing to confirm, and checking the raw text instead
+            # treated it as one unknown phrase, which lost the urgent warning.
+            accepted = set()
             if form.get("confirmed") == "yes":
                 accepted = {tuple(v.split("=>", 1)) for k, v in form.items() if k.startswith("fix") and "=>" in v}
-                resolved = reading.resolve(accepted)
-                form = {**form, "symptoms": resolved.text}
-                extra_ruled_out = resolved.negated
+            resolved = reading.resolve(accepted)
+            form = {**form, "symptoms": resolved.text}
+            extra_ruled_out = resolved.negated
             raw, ruled_out = apply_answer(form, model.vocabulary)
             ruled_out = list(dict.fromkeys([*ruled_out, *extra_ruled_out]))
             result = run_check(raw, model, ruled_out, form.get("severity"), parse_context(form))
